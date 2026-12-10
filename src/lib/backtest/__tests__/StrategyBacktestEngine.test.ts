@@ -8,6 +8,7 @@ import {
   type PriceBar,
   type StrategyDefinition,
 } from '../StrategyBacktestEngine';
+import { PointInTimeViolationError } from '../PointInTimeAudit';
 
 function makeBars(
   count: number,
@@ -145,5 +146,45 @@ describe('StrategyBacktestEngine', () => {
     strategyResult.metrics.cagr = 0;
     const underperforming = compareWithBenchmark(strategyResult, benchmark);
     expect(underperforming.verdict).toContain('未能優於 benchmark');
+  });
+
+  it('attaches a passing PIT audit without changing trades or metrics', () => {
+    const bars = makeBars(40);
+    const reportMode = runBacktest(makeStrategy(), bars, makeConfig());
+    const enforceMode = runBacktest(
+      makeStrategy(), bars, makeConfig({ pitAuditMode: 'enforce' }),
+    );
+
+    expect(reportMode.metadata.pitAudit).toMatchObject({
+      passed: true,
+      checkedRecords: bars.length,
+      checkedFeatures: bars.length * 2,
+      violations: [],
+    });
+    expect(enforceMode.trades).toEqual(reportMode.trades);
+    expect(enforceMode.metrics).toEqual(reportMode.metrics);
+    expect(buyAndHoldBenchmark(bars, makeConfig()).metadata.pitAudit.passed).toBe(true);
+    expect(buyAndHoldBenchmark([], makeConfig()).metadata.pitAudit.checkedRecords).toBe(0);
+  });
+
+  it('flags future-dated history in report mode and blocks it in enforce mode', () => {
+    const bars = makeBars(30);
+    bars[10].date = '2025-02-15'; // later bars now see a future-dated bar in history
+
+    const result = runBacktest(makeStrategy(), bars, makeConfig());
+    expect(result.metadata.pitAudit.passed).toBe(false);
+    expect(result.metadata.pitAudit.violations[0].kind).toBe('future_feature');
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('PIT 查核未通過'),
+    ]));
+
+    let signalsEvaluated = 0;
+    const strategy = makeStrategy({
+      shouldEnter: () => { signalsEvaluated += 1; return false; },
+    });
+    expect(() => runBacktest(
+      strategy, bars, makeConfig({ pitAuditMode: 'enforce' }),
+    )).toThrow(PointInTimeViolationError);
+    expect(signalsEvaluated).toBe(0);
   });
 });
