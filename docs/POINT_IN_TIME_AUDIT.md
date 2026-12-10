@@ -89,13 +89,35 @@ assertPointInTime(records);               // 有違規時 throw PointInTimeViola
 history window（`history[0..i]`）中最新 bar 日期。若輸入未排序、history 含
 未來日期的 bar，會被標記 `future_feature`。
 
-- 預設 `pitAuditMode: 'report'`：報告附在 `result.metadata.pitAudit`，
-  有違規時加一條 warning，**不改變**交易、指標或預測/評分語意；
-  `/api/backtest/validate` 回應亦附 `pitAudit` 欄位。
-- `pitAuditMode: 'enforce'`：fail closed，在任何訊號評估前 throw
-  `PointInTimeViolationError`（附完整 report）。
+- 預設 `pitAuditMode: 'enforce'`（省略欄位亦同）：fail closed，在任何訊號
+  評估前 throw `PointInTimeViolationError`（附完整 report）；
+  `buyAndHoldBenchmark` 套用同一閘門。通過時報告附在
+  `result.metadata.pitAudit`，`/api/backtest/validate` 回應亦附 `pitAudit` 欄位。
+- `pitAuditMode: 'report'` 為明確 opt-out：報告附在 metadata、有違規時加一條
+  warning，**不改變**交易、指標或預測/評分語意。
 - bar 日期為日粒度，此整合只能證明「沒有未來日期的資料洩漏進訊號」，
   無法證明盤中可用時間或公告延遲。
+
+### enforce 預設化的誤報率量測（2026-12-10）
+
+改預設前以 `scripts/measure-pit-false-positives.ts`
+（`npm run audit:pit-false-positives`）量測「合法輸入被誤擋」的比例：
+
+| 語料 | 規模 | 誤報（false positive） | 漏報（false negative） |
+| --- | --- | --- | --- |
+| 真實 DB（`prisma/dev.db` StockQuote，逐檔日期升冪＝route 查詢形狀） | 1,357 檔、129,151 根 bar | **0（0%）** | —（無標記違規語料） |
+| 合成合法語料（ISO／YYYYMMDD／混合格式、閏日、同日重複、帶時區 datetime、單根、空） | 8 組 | **0（0%）** | — |
+| 合成違規語料（未來日期 bar、降冪、無效日期、無時區 datetime、不可解析日期） | 5 組 | — | **0（5/5 全抓到）** |
+
+DB 內 129,151 筆日期全為合法 ISO 日期、無同檔同日重複；日期升冪輸入在
+數學上不可能觸發 `future_feature`（history 最新日期即當根日期），故誤報
+只可能來自無效／歧義日期格式，而量測為零，證據支持改為預設 enforce。
+
+注意：DB 原始儲存順序有 1,355/1,357 檔非時序；若呼叫端不排序就直接傳入，
+訊號 history 真的含未來 bar，enforce 會擋下（屬真陽性，非誤報），
+需要舊行為時明確傳 `pitAuditMode: 'report'`。量測工具可重跑：
+無參數跑合成語料，傳入 JSON（標記陣列或「檔名→日期陣列」物件）量測自有語料，
+誤報率超過 `--max-false-positive-rate`（預設 0）時 exit 1。
 
 ## 限制（誠實聲明）
 

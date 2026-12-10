@@ -96,11 +96,15 @@ export interface BacktestConfig {
   cashReservePct: number;      // min cash reserve (e.g., 0.1)
   requireMinVolume: number;    // min daily volume to trade
   /**
-   * Point-in-time signal audit mode. 'report' (default) only attaches the
-   * audit report to result metadata (plus a warning on violations) and
-   * never changes trades/metrics. 'enforce' fails closed: it throws
+   * Point-in-time signal audit mode. 'enforce' (default, including when
+   * this field is omitted) fails closed: it throws
    * PointInTimeViolationError before any signal is evaluated when a bar's
-   * history/indicators contain data dated after that bar.
+   * history/indicators contain data dated after that bar. 'report' is the
+   * explicit opt-out: it only attaches the audit report to result metadata
+   * (plus a warning on violations) and never changes trades/metrics.
+   * Default flipped after false-positive measurement showed 0 flagged
+   * series across the full quote database in route (date-ascending) order
+   * and all synthetic clean corpora; see docs/POINT_IN_TIME_AUDIT.md.
    */
   pitAuditMode?: 'report' | 'enforce';
 }
@@ -113,6 +117,7 @@ export const DEFAULT_CONFIG: BacktestConfig = {
   maxHoldingDays: 60,
   cashReservePct: 0.1,
   requireMinVolume: 100_000,  // 100 lots minimum
+  pitAuditMode: 'enforce',
 };
 
 export interface BacktestResult {
@@ -242,7 +247,7 @@ export function runBacktest(
   // === PIT signal-validity audit (does not alter prediction/scoring) ===
   const pitAudit = auditBacktestSignals(data);
   if (!pitAudit.passed) {
-    if (config.pitAuditMode === 'enforce') {
+    if (config.pitAuditMode !== 'report') {
       throw new PointInTimeViolationError(pitAudit);
     }
     warnings.push(pitAuditWarning(pitAudit));
@@ -451,6 +456,12 @@ export function buyAndHoldBenchmark(
     return emptyResult('Buy & Hold', config);
   }
 
+  // Same PIT gate as runBacktest: enforce unless explicitly opted out.
+  const pitAudit = auditBacktestSignals(data);
+  if (!pitAudit.passed && config.pitAuditMode !== 'report') {
+    throw new PointInTimeViolationError(pitAudit);
+  }
+
   const entryPrice = effectiveBuyPrice(data[0].close, config.costs);
   const shares = Math.floor(config.initialCapital / entryPrice / 1000) * 1000;
   const invested = entryPrice * shares;
@@ -484,7 +495,6 @@ export function buyAndHoldBenchmark(
   const metrics = calculateMetrics(
     [trade], equityCurve, config.initialCapital, data.length, data.length, tradeCost
   );
-  const pitAudit = auditBacktestSignals(data);
 
   return {
     strategyName: 'Buy & Hold',

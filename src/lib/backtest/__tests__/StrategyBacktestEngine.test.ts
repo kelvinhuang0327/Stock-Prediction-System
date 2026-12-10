@@ -167,11 +167,13 @@ describe('StrategyBacktestEngine', () => {
     expect(buyAndHoldBenchmark([], makeConfig()).metadata.pitAudit.checkedRecords).toBe(0);
   });
 
-  it('flags future-dated history in report mode and blocks it in enforce mode', () => {
+  it('flags future-dated history in report mode and blocks it by default (enforce)', () => {
     const bars = makeBars(30);
     bars[10].date = '2025-02-15'; // later bars now see a future-dated bar in history
 
-    const result = runBacktest(makeStrategy(), bars, makeConfig());
+    const result = runBacktest(
+      makeStrategy(), bars, makeConfig({ pitAuditMode: 'report' }),
+    );
     expect(result.metadata.pitAudit.passed).toBe(false);
     expect(result.metadata.pitAudit.violations[0].kind).toBe('future_feature');
     expect(result.warnings).toEqual(expect.arrayContaining([
@@ -186,5 +188,24 @@ describe('StrategyBacktestEngine', () => {
       strategy, bars, makeConfig({ pitAuditMode: 'enforce' }),
     )).toThrow(PointInTimeViolationError);
     expect(signalsEvaluated).toBe(0);
+
+    // Default (field omitted, and DEFAULT_CONFIG) is enforce, not report.
+    expect(DEFAULT_CONFIG.pitAuditMode).toBe('enforce');
+    const configWithoutMode = { ...makeConfig() };
+    delete configWithoutMode.pitAuditMode;
+    expect(() => runBacktest(strategy, bars, configWithoutMode))
+      .toThrow(PointInTimeViolationError);
+    expect(signalsEvaluated).toBe(0);
+
+    // buyAndHoldBenchmark applies the same gate and opt-out.
+    expect(() => buyAndHoldBenchmark(bars, makeConfig()))
+      .toThrow(PointInTimeViolationError);
+    const benchmarkReport = buyAndHoldBenchmark(
+      bars, makeConfig({ pitAuditMode: 'report' }),
+    );
+    expect(benchmarkReport.metadata.pitAudit.passed).toBe(false);
+    expect(benchmarkReport.warnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('PIT 查核未通過'),
+    ]));
   });
 });
