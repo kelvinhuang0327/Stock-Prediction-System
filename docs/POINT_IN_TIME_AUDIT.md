@@ -81,6 +81,22 @@ const report = auditPointInTime(records); // 不 throw，回傳報告
 assertPointInTime(records);               // 有違規時 throw PointInTimeViolationError（附 report）
 ```
 
+### 回測流程整合（StrategyBacktestEngine）
+
+`runBacktest`（含 MA crossover benchmark）與 `buyAndHoldBenchmark` 每次執行都會
+自動查核：每根 bar 產生一筆紀錄，`predictionTime` 為該 bar 日期，
+`history_latest_bar` 與 `indicators` 兩個特徵的 `availableAt` 為該 bar 的
+history window（`history[0..i]`）中最新 bar 日期。若輸入未排序、history 含
+未來日期的 bar，會被標記 `future_feature`。
+
+- 預設 `pitAuditMode: 'report'`：報告附在 `result.metadata.pitAudit`，
+  有違規時加一條 warning，**不改變**交易、指標或預測/評分語意；
+  `/api/backtest/validate` 回應亦附 `pitAudit` 欄位。
+- `pitAuditMode: 'enforce'`：fail closed，在任何訊號評估前 throw
+  `PointInTimeViolationError`（附完整 report）。
+- bar 日期為日粒度，此整合只能證明「沒有未來日期的資料洩漏進訊號」，
+  無法證明盤中可用時間或公告延遲。
+
 ## 限制（誠實聲明）
 
 - 本工具驗證的是**時間戳的一致性**，不是時間戳的真實性：若上游把 `availableAt` 填錯

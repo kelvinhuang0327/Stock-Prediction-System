@@ -17,6 +17,13 @@ import {
   effectiveSellPrice,
   roundTripCostPct,
 } from './TradingCostModel';
+import {
+  auditPointInTime,
+  parsePitTimestamp,
+  PointInTimeViolationError,
+  type PitAuditReport,
+  type PredictionRecord,
+} from './PointInTimeAudit';
 
 // ─── Types ───
 
@@ -88,6 +95,14 @@ export interface BacktestConfig {
   maxHoldingDays: number;      // time stop
   cashReservePct: number;      // min cash reserve (e.g., 0.1)
   requireMinVolume: number;    // min daily volume to trade
+  /**
+   * Point-in-time signal audit mode. 'report' (default) only attaches the
+   * audit report to result metadata (plus a warning on violations) and
+   * never changes trades/metrics. 'enforce' fails closed: it throws
+   * PointInTimeViolationError before any signal is evaluated when a bar's
+   * history/indicators contain data dated after that bar.
+   */
+  pitAuditMode?: 'report' | 'enforce';
 }
 
 export const DEFAULT_CONFIG: BacktestConfig = {
@@ -114,6 +129,8 @@ export interface BacktestResult {
     totalTradingCosts: number;
     avgCostPerTrade: number;
     dataQualityIssues: string[];
+    /** PIT signal-validity audit over every bar's history/indicators. */
+    pitAudit: PitAuditReport;
   };
 }
 
@@ -151,6 +168,49 @@ export interface PerformanceMetrics {
   breakEvenRate: number;        // min win rate needed to break even
 }
 
+/**
+ * Builds one PIT prediction record per bar and audits it with the existing
+ * PointInTimeAudit. The signal at bar i may only use history[0..i] and the
+ * indicators derived from it, so both features carry the latest bar date in
+ * that window as their availableAt: if any earlier bar is dated after bar i
+ * (unsorted / future-dated input), the audit flags future_feature instead of
+ * silently letting the signal trade on look-ahead data.
+ *
+ * Honest limit: bar dates are day-granularity, so this proves no future
+ * *day* leaked into a signal; it cannot prove intraday availability or
+ * publication lag (see docs/POINT_IN_TIME_AUDIT.md). Pure and read-only.
+ */
+export function auditBacktestSignals(data: PriceBar[]): PitAuditReport {
+  const records: PredictionRecord[] = [];
+  let latestEpochMs = Number.NEGATIVE_INFINITY;
+  let latestDate: string | null = null;
+
+  data.forEach((bar, index) => {
+    const parsed = parsePitTimestamp(bar.date);
+    if (parsed.ok && parsed.epochMs > latestEpochMs) {
+      latestEpochMs = parsed.epochMs;
+      latestDate = bar.date;
+    }
+    records.push({
+      id: `bar-${index}`,
+      predictionTime: bar.date,
+      features: latestDate === null
+        ? [{ name: 'history_latest_bar' }, { name: 'indicators' }]
+        : [
+            { name: 'history_latest_bar', availableAt: latestDate },
+            { name: 'indicators', availableAt: latestDate },
+          ],
+    });
+  });
+
+  return auditPointInTime(records);
+}
+
+function pitAuditWarning(report: PitAuditReport): string {
+  return `PIT 查核未通過: ${report.violations.length} 項違規` +
+    '（訊號 history/indicators 含未來日期資料，結果可能含 look-ahead bias）';
+}
+
 // ─── Engine ───
 
 export function runBacktest(
@@ -177,6 +237,15 @@ export function runBacktest(
   const nullPrices = data.filter(d => !d.close || d.close <= 0);
   if (nullPrices.length > 0) {
     dataQualityIssues.push(`${nullPrices.length} 根 K 棒有無效價格`);
+  }
+
+  // === PIT signal-validity audit (does not alter prediction/scoring) ===
+  const pitAudit = auditBacktestSignals(data);
+  if (!pitAudit.passed) {
+    if (config.pitAuditMode === 'enforce') {
+      throw new PointInTimeViolationError(pitAudit);
+    }
+    warnings.push(pitAuditWarning(pitAudit));
   }
 
   // === Run Backtest ===
@@ -367,6 +436,7 @@ export function runBacktest(
       totalTradingCosts,
       avgCostPerTrade: trades.length > 0 ? totalTradingCosts / trades.length : 0,
       dataQualityIssues,
+      pitAudit,
     },
   };
 }
@@ -414,6 +484,7 @@ export function buyAndHoldBenchmark(
   const metrics = calculateMetrics(
     [trade], equityCurve, config.initialCapital, data.length, data.length, tradeCost
   );
+  const pitAudit = auditBacktestSignals(data);
 
   return {
     strategyName: 'Buy & Hold',
@@ -422,13 +493,14 @@ export function buyAndHoldBenchmark(
     trades: [trade],
     equityCurve,
     metrics,
-    warnings: [],
+    warnings: pitAudit.passed ? [] : [pitAuditWarning(pitAudit)],
     metadata: {
       totalBars: data.length,
       barsWithPosition: data.length,
       totalTradingCosts: tradeCost,
       avgCostPerTrade: tradeCost,
       dataQualityIssues: [],
+      pitAudit,
     },
   };
 }
@@ -696,6 +768,7 @@ function emptyResult(name: string, config: BacktestConfig): BacktestResult {
     metadata: {
       totalBars: 0, barsWithPosition: 0,
       totalTradingCosts: 0, avgCostPerTrade: 0, dataQualityIssues: [],
+      pitAudit: auditBacktestSignals([]),
     },
   };
 }
