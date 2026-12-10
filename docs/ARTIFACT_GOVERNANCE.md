@@ -50,6 +50,22 @@ root `dev.db`). They are kept for provenance. New work should not add more
 files of this kind to the root, and should not assume these files are
 current; check their dates and regenerating scripts before citing them.
 
+## Executable path check
+
+`src/lib/governance/ArtifactPathAudit.ts` encodes the path rules above
+(secrets, DB sidecars/copies, transient/test artifacts, real manual input
+data, new root-level generated dumps) as a pure, read-only audit. Run it
+against a change under review before committing:
+
+```sh
+git diff --name-only origin/main...HEAD | npm run audit:artifacts -- -
+```
+
+Exit code 1 lists the violating paths. It checks paths only, never file
+contents, and legacy tracked artifacts are grandfathered only when a
+caller passes them via `legacyAllowlist` — a diff audit needs no allowlist
+because it only sees new/changed paths.
+
 ## Review checklist for artifact changes
 
 1. Is this file regenerable? If yes, it should not be committed.
