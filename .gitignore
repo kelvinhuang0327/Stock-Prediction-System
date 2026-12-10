@@ -13,6 +13,17 @@
 # testing
 /coverage
 /prisma/dev.test.db
+/playwright-report/
+/test-results/
+
+# python research scripts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# sqlite sidecars (tracked snapshot is prisma/dev.db; see docs/ARTIFACT_GOVERNANCE.md)
+*.db-wal
+*.db-shm
 
 # next.js
 /.next/
@@ -33,6 +44,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

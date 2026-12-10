@@ -1,0 +1,61 @@
+# Artifact Governance & Research/Product Boundary
+
+This policy governs generated files (backtest outputs, reports, databases,
+test artifacts) and the boundary between research code and the product.
+It does **not** authorize deleting or untracking any existing file; legacy
+artifacts already in git stay until a separate, reviewed cleanup decides
+otherwise.
+
+## Product vs. research
+
+| Area | Role | Rule |
+|------|------|------|
+| `src/` (Next.js app, `src/lib/`) | Product | Changes need tests; signal/backtest logic changes need explicit review. |
+| `scripts/` | Automation / ops | May write to the database or send notifications; check side effects before running. |
+| Root-level `*.py`, `research/`, `gbgf/`, `archive/` | Research / experiments | Outputs are exploratory. They must not be presented as product signals or investment advice, and product code must not silently depend on them. |
+| `outputs/` | Curated reports | Tracked reports are intentional snapshots (see below). |
+| `docs/reports/` | Curated health/quality reports | Same snapshot rules as `outputs/`. |
+
+All analysis remains research reference only and does not constitute
+investment advice (see the disclaimer in `README.md`).
+
+## Where generated files go
+
+- **Ad-hoc / regenerable output** (local backtest dumps, scratch JSON,
+  `*_output*.txt`): keep it out of git. Prefer a local, ignored location;
+  do not add new generated dumps to the repository root.
+- **Curated snapshots** that are deliberately tracked (e.g. under
+  `outputs/` or `docs/reports/`) must be reviewable: small enough to diff,
+  named with their topic/date or task id, and accompanied by enough context
+  (generating command/script, input data date range, and commit) in the
+  report itself or the commit message to reproduce them.
+- **Test artifacts** (`playwright-report/`, `test-results/`, `coverage/`)
+  are CI/local by-products and are git-ignored; upload them as CI artifacts
+  instead of committing them.
+- **Databases**: `prisma/dev.db` is a tracked snapshot used by CI
+  (guarded by the DB SHA check in `.github/workflows/test-gate.yml`).
+  Do not commit WAL/SHM sidecar files (`*.db-wal`, `*.db-shm`) or local
+  database copies; changing the tracked snapshot needs its own reviewed
+  change that updates the guard.
+- **Secrets / real input data**: never commit `.env*` (except a future
+  `.env.example` with placeholder values only), tokens, or real financial
+  input data. Existing `MUST_NOT_COMMIT` rules in `.gitignore` and the
+  dirty-file guard in `test-gate.yml` enforce part of this.
+
+## Legacy root artifacts
+
+The repository root still contains historical generated files (for example
+`backtest_*_output*.txt`, assorted `*_report.json` / `*_table.json`, and a
+root `dev.db`). They are kept for provenance. New work should not add more
+files of this kind to the root, and should not assume these files are
+current; check their dates and regenerating scripts before citing them.
+
+## Review checklist for artifact changes
+
+1. Is this file regenerable? If yes, it should not be committed.
+2. If it is a curated snapshot, can a reviewer tell how and from what data
+   it was produced?
+3. Does it contain secrets, personal data, or real financial input data?
+4. Does it change the tracked database snapshot or its SHA guard?
+5. Does a research output cross into product claims without validation
+   (e.g. Signal Effectiveness evidence, per the v2 roadmap)?
