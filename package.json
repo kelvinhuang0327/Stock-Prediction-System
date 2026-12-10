@@ -16,6 +16,7 @@
     "sync": "ts-node scripts/sync-real-data.ts",
     "brief": "ts-node scripts/daily-briefing.ts",
     "backtest": "ts-node src/lib/backtest/BacktestRunner.ts",
+    "audit:pit": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"commonjs\"}' ts-node scripts/audit-point-in-time.ts",
     "debug:twse": "ts-node src/lib/api/debug_twse_manual.ts",
     "debug:mis": "ts-node src/lib/api/debug_mis_manual.ts",
     "autonomous:daily": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"commonjs\"}' ts-node -r tsconfig-paths/register scripts/run-autonomous-daily.ts",
