@@ -16,6 +16,7 @@
 - [系統運維](#系統運維)
 - [快速開始](#快速開始)
 - [專案結構](#專案結構)
+- [文件索引](#文件索引)
 - [v1 Release Notes](#v1-release-notes)
 - [v2 路線圖](#v2-路線圖)
 
@@ -241,6 +242,20 @@ prisma/                   # Schema 與 migrations
 
 ---
 
+## 文件索引
+
+| 文件 | 內容 |
+|------|------|
+| [USER_GUIDE.md](USER_GUIDE.md) | 使用者指南 |
+| [docs/ARTIFACT_GOVERNANCE.md](docs/ARTIFACT_GOVERNANCE.md) | 產物治理與研究/產品邊界政策 |
+| [docs/DATA_SYNC_GUIDE.md](docs/DATA_SYNC_GUIDE.md) | 資料同步指南 |
+| [docs/KELLY_RISK_INTEGRATION.md](docs/KELLY_RISK_INTEGRATION.md) | Kelly 風險整合說明 |
+| [docs/autonomous-quickstart.md](docs/autonomous-quickstart.md) | Autonomous 流程快速開始 |
+| [docs/autonomous-scheduler.md](docs/autonomous-scheduler.md) | Autonomous 排程說明 |
+| [CHANGELOG.md](CHANGELOG.md) | 變更紀錄 |
+
+---
+
 ## v1 Release Notes
 
 > **v1 封板時間**：2026-03
@@ -266,6 +281,9 @@ prisma/                   # Schema 與 migrations
 | CatalystAgent | 仍依賴新聞資料，事件歷史深度 < 90 天 |
 | Symbol coverage | 部分個股無 sector mapping 或完整 quote |
 | Topic graph | 簡化版，非完整 network graph |
+| 根目錄歷史產物 | 根目錄仍有歷史 backtest 輸出與 report JSON（保留溯源用），不代表目前狀態；新產物規則見 [docs/ARTIFACT_GOVERNANCE.md](docs/ARTIFACT_GOVERNANCE.md) |
+| 研究腳本邊界 | 根目錄 Python 腳本與 `research/` 為探索性研究，輸出未經 Signal Effectiveness 驗證前不應視為產品訊號 |
+| 資料庫快照 | `prisma/dev.db` 為 CI 使用的追蹤快照（有 SHA guard），本機資料庫副本與 WAL/SHM 不應提交 |
 
 ---
 
