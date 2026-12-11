@@ -70,6 +70,44 @@ describe('POST /api/backtest/validate — 錯誤分類', () => {
     expect(mockFindMany).not.toHaveBeenCalled();
   });
 
+  it('未知 strategy → 422 列允許值，不查 DB、不 fallback', async () => {
+    const res = await POST(req({ stockId: '2330', strategy: 'ma-corss' }));
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.field).toBe('strategy');
+    expect(json.allowed).toEqual(['asset_doubling', 'ma_cross', 'rsi']);
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it('未知 costs → 422 列允許值，不查 DB、不 fallback discounted', async () => {
+    const res = await POST(req({ stockId: '2330', costs: 'free' }));
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.field).toBe('costs');
+    expect(json.allowed).toEqual(['full', 'discounted', 'none']);
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it('非字串 strategy/costs → 422，不查 DB', async () => {
+    expect(
+      (await POST(req({ stockId: '2330', strategy: null }))).status,
+    ).toBe(422);
+    expect((await POST(req({ stockId: '2330', costs: 0 }))).status).toBe(422);
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it('已知 strategy/costs 與省略欄位維持既有流程（資料不足 404）', async () => {
+    expect(
+      (
+        await POST(
+          req({ stockId: '2330', strategy: 'rsi', costs: 'full' }),
+        )
+      ).status,
+    ).toBe(404);
+    expect((await POST(req({ stockId: '2330' }))).status).toBe(404);
+    expect(mockFindMany).toHaveBeenCalledTimes(2);
+  });
+
   it('歷史 asOfDate：查詢窗 [asOf-12m, asOf]，資料不足回 404', async () => {
     const res = await POST(
       req({ stockId: '2330', months: 12, asOfDate: '2024-06-15' }),

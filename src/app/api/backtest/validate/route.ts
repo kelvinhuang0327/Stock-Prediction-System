@@ -36,6 +36,7 @@ import {
   validateBacktestResult,
 } from '@/lib/backtest/AntiDeceptionValidator';
 import { resolveValidateWindow } from '@/lib/backtest/ValidateRouteWindow';
+import { resolveValidateSelection } from '@/lib/backtest/ValidateRouteSelection';
 
 const STRATEGIES = {
   asset_doubling: AssetDoublingAdapter,
@@ -65,9 +66,9 @@ export async function POST(request: NextRequest) {
   try {
     const {
       stockId,
-      strategy: strategyKey = 'asset_doubling',
+      strategy: strategyRaw,
       months,
-      costs: costModel = 'discounted',
+      costs: costsRaw,
       asOfDate: asOfDateRaw,
     } = body;
 
@@ -77,6 +78,21 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Phase 7: 未知 strategy/costs 回 422 並列出允許值，不再靜默
+    // fallback 到 asset_doubling / discounted；省略欄位維持既有預設。
+    const selection = resolveValidateSelection(strategyRaw, costsRaw);
+    if (!selection.ok) {
+      return NextResponse.json(
+        {
+          error: selection.message,
+          field: selection.field,
+          allowed: selection.allowed,
+        },
+        { status: 422 }
+      );
+    }
+    const { strategyKey, costModel } = selection;
 
     // P0-03: as-of gate — cap data queries to asOfDate.
     // Phase 6: 查詢窗以 asOfDate 為錨（非現在）；months/asOfDate
@@ -129,8 +145,8 @@ export async function POST(request: NextRequest) {
       costs: tradingCosts,
     };
 
-    // Select strategy
-    const strategy = STRATEGIES[strategyKey as keyof typeof STRATEGIES] ?? AssetDoublingAdapter;
+    // Select strategy（strategyKey 已驗證，不 fallback）
+    const strategy = STRATEGIES[strategyKey];
 
     // === Run backtest ===
     const strategyResult = runBacktest(strategy, data, config);
