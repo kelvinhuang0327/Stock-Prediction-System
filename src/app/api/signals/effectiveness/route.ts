@@ -21,10 +21,16 @@ function parseSignalType(value: string | null): SignalType | null {
   return SIGNAL_TYPES.includes(value as SignalType) ? (value as SignalType) : null;
 }
 
-function parseWindow(value: string | null): 3 | 5 | 10 {
+const SIGNAL_WINDOWS = [3, 5, 10] as const;
+
+function parseWindow(value: string | null): 3 | 5 | 10 | null {
+  // Phase 10: 省略/空值維持既有預設 5；明確提供但不在允許值內回 null，
+  // 由呼叫端回 422，不再靜默變成 5 掩蓋 typo。
+  if (!value) return 5;
   if (value === '3') return 3;
+  if (value === '5') return 5;
   if (value === '10') return 10;
-  return 5;
+  return null;
 }
 
 /**
@@ -48,6 +54,17 @@ export async function GET(req: NextRequest) {
         supportedSignals: SIGNAL_TYPES,
       },
       { status: 400 },
+    );
+  }
+
+  if (window === null) {
+    return NextResponse.json(
+      {
+        error: `window 必須為 ${SIGNAL_WINDOWS.join(' | ')} 之一`,
+        field: 'window',
+        allowed: SIGNAL_WINDOWS,
+      },
+      { status: 422 },
     );
   }
 
