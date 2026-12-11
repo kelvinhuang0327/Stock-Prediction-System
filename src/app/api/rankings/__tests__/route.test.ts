@@ -214,6 +214,28 @@ describe('GET /api/rankings', () => {
     expect(mockIndexFindMany).not.toHaveBeenCalled();
   });
 
+  it.each(['0', '-1', 'abc', '1.5', '10abc'])(
+    'returns 422 for invalid limit=%s without touching cache or DB',
+    async (limit) => {
+      const response = await GET(request(`?limit=${limit}`));
+
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toMatchObject({ field: 'limit' });
+      expect(mockCacheGet).not.toHaveBeenCalled();
+      expect(mockStockCount).not.toHaveBeenCalled();
+      expect(mockChipFindMany).not.toHaveBeenCalled();
+      expect(mockQuoteFindMany).not.toHaveBeenCalled();
+      expect(mockIndexFindMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('defaults limit to 50 when empty', async () => {
+    const response = await GET(request('?limit='));
+
+    expect(response.status).toBe(200);
+    expect(mockCacheGet).toHaveBeenCalledWith('rankings:foreign::50');
+  });
+
   it('returns empty results for a sector with no index rows', async () => {
     mockIndexFindMany.mockResolvedValue([]);
     const sector = await GET(request('?type=sector'));
