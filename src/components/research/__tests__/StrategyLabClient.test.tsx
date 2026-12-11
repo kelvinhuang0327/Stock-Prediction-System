@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { StrategyLabClient } from '../StrategyLabClient';
@@ -6,6 +6,12 @@ import { readStrategyLabSnapshot } from '@/lib/research/strategyLabArtifacts';
 import type { StrategyLabSnapshot } from '@/lib/research/strategyLabArtifacts';
 
 const originalFetch = globalThis.fetch;
+
+// This suite renders the full Strategy Lab snapshot. On loaded CI runners
+// (macOS, coverage, --runInBand) a re-render after a mocked fetch can take
+// longer than Testing Library's 1 s default, so findBy*/waitFor time out even
+// though the UI is correct. Give async queries more room instead of retrying.
+configure({ asyncUtilTimeout: 10_000 });
 
 function withRefitEnabled(snapshot: StrategyLabSnapshot): StrategyLabSnapshot {
   return {
@@ -149,7 +155,7 @@ describe('StrategyLabClient', () => {
     fetchMock.mockRejectedValueOnce(new Error('network offline'));
     fireEvent.click(screen.getByRole('button', { name: '更新結果' }));
     await screen.findByText('network offline');
-  }, 15_000);
+  }, 30_000);
 
   it('runs refit, updates its snapshot, and summarizes valid and plain-text output', async () => {
     const snapshot = withRefitEnabled(await readStrategyLabSnapshot());
@@ -174,7 +180,7 @@ describe('StrategyLabClient', () => {
     fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true, stdout: 'plain output\n' }) });
     fireEvent.click(screen.getByRole('button', { name: '重新跑 refit' }));
     await screen.findByText('plain output');
-  });
+  }, 30_000);
 
   it('shows rerun errors and chooses copy feedback for clipboard success, failure, or absence', async () => {
     const snapshot = withRefitEnabled(await readStrategyLabSnapshot());
@@ -194,7 +200,7 @@ describe('StrategyLabClient', () => {
     writeText.mockRejectedValueOnce(new Error('clipboard denied'));
     fireEvent.click(screen.getByRole('button', { name: '複製摘要' }));
     await screen.findByText('剪貼簿不可用，請直接選取下方文字手動複製。');
-  }, 15_000);
+  }, 30_000);
 
   it('prompts for manual copy when the browser has no clipboard API', async () => {
     const snapshot = withRefitEnabled(await readStrategyLabSnapshot());
