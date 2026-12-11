@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
       strategyMetrics: strategyResult.metrics,
       strategyWarnings: strategyResult.warnings,
 
-      // PIT signal-validity audit (report mode; does not alter metrics)
+      // PIT signal-validity audit (enforce by default; passing report here)
       pitAudit: strategyResult.metadata.pitAudit,
 
       // Benchmark results
