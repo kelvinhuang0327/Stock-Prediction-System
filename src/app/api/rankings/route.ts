@@ -10,9 +10,24 @@ import type { RankingsRowItem, RankingsCoverage, RankingsApiResponse } from '@/t
  * 不使用 mock 資料。若 DB 無資料，回傳空陣列 + 資料狀態。
  * 回傳 coverage, sample_size, last_updated 給前端。
  */
+const RANKING_TYPES = ['foreign', 'trust', 'dealer', 'volume', 'gainers', 'losers', 'sector'] as const;
+
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const type = searchParams.get('type') || 'foreign';
+    // Phase 8: 未知 type 回 422 並列出允許值，不再以 200 空資料靜默
+    // 掩蓋 typo（fetchFromDB 對未知 type 回 null、coverage 走 quote 分支）。
+    // 省略/空值維持既有預設 foreign。
+    if (!(RANKING_TYPES as readonly string[]).includes(type)) {
+        return NextResponse.json(
+            {
+                error: `type 必須為 ${RANKING_TYPES.join(' | ')} 之一`,
+                field: 'type',
+                allowed: RANKING_TYPES,
+            },
+            { status: 422 },
+        );
+    }
     const sectorFilter = searchParams.get('sector') || '';
     const limit = parseInt(searchParams.get('limit') || '50');
 
