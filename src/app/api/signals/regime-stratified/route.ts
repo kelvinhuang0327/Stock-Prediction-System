@@ -56,7 +56,17 @@ export async function GET(req: NextRequest) {
       { status: 422 },
     );
   }
-  const days = parseInt(q.get('days') ?? '180', 10) || 180;
+  // Phase 19: 省略/空值維持既有預設 180；明確提供但非正整數回 422，
+  // 不再讓 parseInt 靜默截斷（'1.5'→1、'10abc'→10）、|| 180 掩蓋
+  // 'abc'/'0'，或讓負值直達 buildAllSignalHistories（承接 Phase 18 walkforward days）。
+  const rawDays = q.get('days');
+  const days = !rawDays ? 180 : /^\d+$/.test(rawDays) ? Number(rawDays) : null;
+  if (days === null || days === 0) {
+    return NextResponse.json(
+      { error: 'days 必須為正整數', field: 'days' },
+      { status: 422 },
+    );
+  }
 
   try {
     const histories = await buildAllSignalHistories(days);
