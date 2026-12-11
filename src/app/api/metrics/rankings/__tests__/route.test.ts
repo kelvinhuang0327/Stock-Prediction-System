@@ -51,6 +51,22 @@ describe('GET /api/metrics/rankings', () => {
     },
   );
 
+  it.each(['abc', '0', '-5', '1.5', '10abc'])(
+    'returns 422 for invalid limit=%s without calling the service',
+    async (limit) => {
+      const res = await GET(request(`?limit=${limit}`));
+      expect(res.status).toBe(422);
+      await expect(res.json()).resolves.toMatchObject({ field: 'limit' });
+      expect(mockGetMetricRankings).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the default limit for an empty limit value', async () => {
+    const res = await GET(request('?limit='));
+    expect(res.status).toBe(200);
+    expect(mockGetMetricRankings).toHaveBeenLastCalledWith('rsi', 3, undefined);
+  });
+
   it('keeps case-insensitive matching for known metrics', async () => {
     const res = await GET(request('?metric=RSI'));
     expect(res.status).toBe(200);
