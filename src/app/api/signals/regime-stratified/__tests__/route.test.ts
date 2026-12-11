@@ -59,6 +59,34 @@ describe('GET /api/signals/regime-stratified window validation', () => {
     expect(mockComputeAll).toHaveBeenLastCalledWith(expect.anything(), 5, 180);
   });
 
+  it.each(['abc', '0', '-5', '1.5', '10abc'])(
+    'returns 422 for invalid days=%s without building histories',
+    async (days) => {
+      const res = await GET(request(`?days=${days}`));
+      expect(res.status).toBe(422);
+      await expect(res.json()).resolves.toMatchObject({ field: 'days' });
+      expect(mockBuildAll).not.toHaveBeenCalled();
+      expect(mockComputeAll).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the default days for omitted or empty value, passes explicit days through', async () => {
+    const omitted = await GET(request(''));
+    expect(omitted.status).toBe(200);
+    expect(mockBuildAll).toHaveBeenLastCalledWith(180);
+    expect(mockComputeAll).toHaveBeenLastCalledWith(expect.anything(), 5, 180);
+
+    const empty = await GET(request('?days='));
+    expect(empty.status).toBe(200);
+    expect(mockBuildAll).toHaveBeenLastCalledWith(180);
+    expect(mockComputeAll).toHaveBeenLastCalledWith(expect.anything(), 5, 180);
+
+    const explicit = await GET(request('?days=90'));
+    expect(explicit.status).toBe(200);
+    expect(mockBuildAll).toHaveBeenLastCalledWith(90);
+    expect(mockComputeAll).toHaveBeenLastCalledWith(expect.anything(), 5, 90);
+  });
+
   it.each([3, 5, 10])('passes known window %s through unchanged', async (window) => {
     const res = await GET(request(`?window=${window}`));
     expect(res.status).toBe(200);
