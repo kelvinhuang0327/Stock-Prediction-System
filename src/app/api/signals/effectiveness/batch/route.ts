@@ -11,10 +11,16 @@ const CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=240, stale-while-revalidate=120',
 };
 
-function parseWindow(value: string | null): SignalWindow {
+const SIGNAL_WINDOWS = [3, 5, 10] as const;
+
+function parseWindow(value: string | null): SignalWindow | null {
+  // Phase 13: 省略/空值維持既有預設 5；明確提供但不在允許值內回 null，
+  // 由呼叫端回 422，不再靜默變成 5 掩蓋 typo（與 effectiveness 一致）。
+  if (!value) return 5;
   if (value === '3') return 3;
+  if (value === '5') return 5;
   if (value === '10') return 10;
-  return 5;
+  return null;
 }
 
 /**
@@ -28,6 +34,16 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const symbol = (q.get('symbol') ?? '').trim().toUpperCase();
   const window = parseWindow(q.get('window'));
+  if (window === null) {
+    return NextResponse.json(
+      {
+        error: `window 必須為 ${SIGNAL_WINDOWS.join(' | ')} 之一`,
+        field: 'window',
+        allowed: SIGNAL_WINDOWS,
+      },
+      { status: 422 },
+    );
+  }
 
   const cacheKey = `signals:effectiveness:batch:${symbol || 'all'}:${window}`;
   const cached = apiCache.get<SignalEffectivenessBatchApiResponse>(cacheKey);
