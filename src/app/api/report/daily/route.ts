@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { generateDailyReport, type ReportParams } from '@/lib/report/DailyReportEngine';
 import { apiCache } from '@/lib/cache';
 
@@ -9,7 +10,9 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const includeWatchlist = searchParams.get('includeWatchlist') !== 'false';
-    const candidateLimit = parseInt(searchParams.get('candidateLimit') ?? '5', 10);
+    const candidateLimitParam = readIntParam(searchParams, 'candidateLimit', { defaultValue: 5, max: 20 });
+    if (!candidateLimitParam.ok) return candidateLimitParam.response;
+    const candidateLimit = candidateLimitParam.value;
     const includeExcludedSummary = searchParams.get('includeExcludedSummary') === 'true';
 
     const cacheKey = `${CACHE_KEY}:wl=${includeWatchlist}:cl=${candidateLimit}:ex=${includeExcludedSummary}`;
@@ -20,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     const params: ReportParams = {
       includeWatchlist,
-      candidateLimit: Math.min(Math.max(candidateLimit, 1), 20),
+      candidateLimit,
       includeExcludedSummary,
     };
 

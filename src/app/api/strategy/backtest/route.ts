@@ -1,11 +1,16 @@
 import { getErrorMessage } from '@/lib/error-utils';
 import { NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { doublingBacktestService } from '@/lib/services/DoublingBacktestService';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
-    const days = searchParams.get('days') ? parseInt(searchParams.get('days')!) : 30;
-    const horizon = searchParams.get('horizon') ? parseInt(searchParams.get('horizon')!) : 10;
+    const daysParam = readIntParam(searchParams, 'days', { defaultValue: 30 });
+    if (!daysParam.ok) return daysParam.response;
+    const horizonParam = readIntParam(searchParams, 'horizon', { defaultValue: 10 });
+    if (!horizonParam.ok) return horizonParam.response;
+    const days = daysParam.value;
+    const horizon = horizonParam.value;
 
     try {
         const results = await doublingBacktestService.runBacktest(days, horizon);

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { listCtoRuns } from '@/lib/agent-orchestrator/ctoReviewTick';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const limit  = Math.min(parseInt(searchParams.get('limit') ?? '20', 10), 100);
+    const limitParam = readIntParam(searchParams, 'limit', { defaultValue: 20, max: 100 });
+    if (!limitParam.ok) return limitParam.response;
+    const limit = limitParam.value;
     const date   = searchParams.get('date')   ?? undefined;   // YYYYMMDD filter
     const status = searchParams.get('status') ?? undefined;   // 'manual'|'scheduled'
 

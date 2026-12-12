@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { twseApi } from '@/lib/api/twseApi';
 import { resolveAsOfDate } from '@/lib/data/AsOfDataGate';
 
@@ -11,7 +12,9 @@ export async function GET(
 
     // Get months from query param
     const searchParams = request.nextUrl.searchParams;
-    const months = parseInt(searchParams.get('months') || '6');
+    const monthsParam = readIntParam(searchParams, 'months', { defaultValue: 6 });
+    if (!monthsParam.ok) return monthsParam.response;
+    const months = monthsParam.value;
 
     // P0-03: as-of gate — filter response rows to date <= asOfDate.
     // This route proxies an external API (twseApi) and cannot gate at the source.
