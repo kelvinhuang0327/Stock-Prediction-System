@@ -32,7 +32,6 @@ function sha256File(relPath: string): string {
 
 // ─── BASELINE SHA256 ────────────────────────────────────────────────────────
 // Updated to the current committed SQLite fixture.
-const BASELINE_DB_SHA = '2bc7d615ac8c01817d1bef32a727624980384a4210f1a693785e433062742400';
 const BASELINE_SCORING_SHA = '8ab21b339ce09363a548308c7576569b297aaec952773f4ef4e117c157177c15';
 const BASELINE_SNAPSHOT_SHA = '063a3bd524d20e9d0dfc847e342a93b36bd086bab042d9fde88282963156bf5d';
 
@@ -144,12 +143,6 @@ test('T11: entersAlphaScore is false in all schema files and manifest templates'
   const neManifest = JSON.parse(readFile('data/manual/news-event/p29b-dropzone/SOURCE_MANIFEST_TEMPLATE.json'));
   expect(frManifest.entersAlphaScore).toBe(false);
   expect(neManifest.entersAlphaScore).toBe(false);
-});
-
-// ─── TEST 12: prisma/dev.db SHA256 unchanged ─────────────────────────────────
-test('T12: prisma/dev.db SHA256 matches the committed fixture', () => {
-  const actual = sha256File('prisma/dev.db');
-  expect(actual).toBe(BASELINE_DB_SHA);
 });
 
 // ─── TEST 13: Scoring files SHA256 unchanged ─────────────────────────────────

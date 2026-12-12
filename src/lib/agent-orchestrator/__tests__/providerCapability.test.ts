@@ -14,23 +14,25 @@
  * 10.  providerSupportsModelParam returns true for copilot-daemon
  * 11.  getProviderModelParamFlag returns "--model" for copilot-daemon
  * 12.  providerSupportsModelParam returns false for unknown provider
- * 13.  Runtime safety: schedulerEnabled = false
- * 14.  Runtime safety: plannerProvider = local-planner
- * 15.  Runtime safety: workerProvider = copilot-daemon
- * 16.  Runtime safety: workerCopilotModel = gpt-5-mini
+ * 13.  Runtime safety: a fresh runtime starts with schedulerEnabled = false
+ * 14.  Runtime safety: planner/worker providers come from the project profile
  * 17.  No provider_execution_success records in llm_usage (baseline)
  * 18.  isValidClassification validates allowed values correctly
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { loadSchedulerState } from '../storage';
+import type { ProjectProfile, SchedulerState } from '../types';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const PROJECT_ROOT = join(__dirname, '..', '..', '..', '..');
 const RUNTIME_DIR = join(PROJECT_ROOT, 'runtime', 'agent_orchestrator');
-const CAPABILITIES_FILE = join(RUNTIME_DIR, 'provider_capabilities.json');
-const SCHEDULER_STATE_FILE = join(RUNTIME_DIR, 'scheduler_state.json');
+// runtime/ is machine-local and untracked; the registry snapshot under test lives in fixtures/.
+const CAPABILITIES_FILE = join(__dirname, 'fixtures', 'provider_capabilities.json');
+const PROFILE_FILE = join(RUNTIME_DIR, 'project_profile.json');
 const LLM_USAGE_FILE = join(RUNTIME_DIR, 'llm_usage.jsonl');
 
 // ── Import module under test (real FS, not mocked) ───────────────────────────
@@ -49,7 +51,7 @@ describe('B-103 Provider Capability Registry', () => {
   // ── File-level JSON validity ───────────────────────────────────────────────
 
   describe('provider_capabilities.json — file validity', () => {
-    it('1. file exists at runtime/agent_orchestrator/provider_capabilities.json', () => {
+    it('1. registry fixture exists', () => {
       expect(existsSync(CAPABILITIES_FILE)).toBe(true);
     });
 
@@ -181,29 +183,36 @@ describe('B-103 Provider Capability Registry', () => {
 
   // ── Runtime safety checks ─────────────────────────────────────────────────
 
-  describe('Runtime safety — scheduler_state.json', () => {
-    let state: Record<string, unknown>;
+  describe('Runtime safety — fresh scheduler_state.json', () => {
+    // A clone with no runtime/ must come up with the scheduler switched off.
+    let state: SchedulerState;
+    let profile: ProjectProfile;
+    let root: string;
 
-    beforeAll(() => {
-      expect(existsSync(SCHEDULER_STATE_FILE)).toBe(true);
-      const raw = readFileSync(SCHEDULER_STATE_FILE, 'utf-8');
-      state = JSON.parse(raw) as Record<string, unknown>;
+    beforeAll(async () => {
+      root = mkdtempSync(join(tmpdir(), 'orchestrator-runtime-'));
+      profile = {
+        ...(JSON.parse(readFileSync(PROFILE_FILE, 'utf-8')) as ProjectProfile),
+        orchestrator_root: root,
+        task_storage_path: join(root, 'tasks'),
+        log_storage_path: join(root, 'logs'),
+        database_path: join(root, 'orchestrator.db'),
+      };
+      ({ state } = await loadSchedulerState(profile));
     });
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
 
     it('24. schedulerEnabled = false', () => {
-      expect(state['schedulerEnabled']).toBe(false);
+      expect(state.schedulerEnabled).toBe(false);
+      expect(existsSync(join(root, 'scheduler_state.json'))).toBe(true);
     });
 
-    it('25. plannerProvider = local-planner', () => {
-      expect(state['plannerProvider']).toBe('local-planner');
+    it('25. plannerProvider comes from the project profile', () => {
+      expect(state.plannerProvider).toBe(profile.planner_provider);
     });
 
-    it('26. workerProvider = copilot-daemon', () => {
-      expect(state['workerProvider']).toBe('copilot-daemon');
-    });
-
-    it('27. workerCopilotModel = gpt-5-mini', () => {
-      expect(state['workerCopilotModel']).toBe('gpt-5-mini');
+    it('26. workerProvider comes from the project profile', () => {
+      expect(state.workerProvider).toBe(profile.worker_provider);
     });
   });
 

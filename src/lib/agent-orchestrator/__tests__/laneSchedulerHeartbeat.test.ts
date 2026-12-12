@@ -305,32 +305,39 @@ describe('B-01 T-N2 — Lane lock file content', () => {
 // ---------------------------------------------------------------------------
 
 describe('B-01 Runtime artifacts', () => {
+  // runtime/ is machine-local and untracked: write the files the way the
+  // scheduler does, into a temp orchestrator root, and check what lands on disk.
+  let root: string;
+  beforeAll(async () => {
+    root = mkdtempSync(join(tmpdir(), 'lane-runtime-'));
+    const state = makeState({ schedulerEnabled: false });
+    await writeLaneLockFile(root, [], state, false, STALE_MS);
+    await writeSchedulerHeartbeatFile(root, state, [], STALE_MS);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
   it('12. lane_locks.json at runtime path is valid JSON', () => {
-    const filePath = join(RUNTIME_DIR, 'lane_locks.json');
+    const filePath = join(root, 'lane_locks.json');
     expect(existsSync(filePath)).toBe(true);
     const raw = readFileSync(filePath, 'utf-8');
     expect(() => JSON.parse(raw)).not.toThrow();
   });
 
   it('13. scheduler_heartbeat.json at runtime path is valid JSON', () => {
-    const filePath = join(RUNTIME_DIR, 'scheduler_heartbeat.json');
+    const filePath = join(root, 'scheduler_heartbeat.json');
     expect(existsSync(filePath)).toBe(true);
     const raw = readFileSync(filePath, 'utf-8');
     expect(() => JSON.parse(raw)).not.toThrow();
   });
 
   it('14. scheduler_heartbeat.json has status="disabled" at rest', () => {
-    const filePath = join(RUNTIME_DIR, 'scheduler_heartbeat.json');
-    const raw = readFileSync(filePath, 'utf-8');
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const parsed = JSON.parse(readFileSync(join(root, 'scheduler_heartbeat.json'), 'utf-8')) as Record<string, unknown>;
     expect(parsed['status']).toBe('disabled');
     expect(parsed['schedulerEnabled']).toBe(false);
   });
 
   it('15. lane_locks.json has schedulerEnabled=false at rest', () => {
-    const filePath = join(RUNTIME_DIR, 'lane_locks.json');
-    const raw = readFileSync(filePath, 'utf-8');
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const parsed = JSON.parse(readFileSync(join(root, 'lane_locks.json'), 'utf-8')) as Record<string, unknown>;
     expect(parsed['schedulerEnabled']).toBe(false);
   });
 });

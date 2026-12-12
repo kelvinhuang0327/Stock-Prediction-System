@@ -52,8 +52,15 @@ export interface ArtifactAuditOptions {
   legacyAllowlist?: readonly string[];
 }
 
-/** The one tracked database snapshot CI depends on (see governance doc). */
-const TRACKED_DB_SNAPSHOT = 'prisma/dev.db';
+/**
+ * Hand-authored orchestrator inputs that live under runtime/ and stay tracked.
+ * Everything else under runtime/ is machine-local state.
+ */
+const RUNTIME_TRACKED_INPUTS = [
+  'runtime/agent_orchestrator/project_profile.json',
+  'runtime/agent_orchestrator/backlog.md',
+  'runtime/agent_orchestrator/backlog_research.json',
+] as const;
 
 /** Tracked governance scaffold exempt from the data/manual/ block. */
 const MANUAL_DATA_EXEMPT_PREFIXES = [
@@ -112,16 +119,19 @@ function violationFor(path: string): ArtifactViolation | null {
       message: `"${path}": SQLite WAL/SHM sidecars must not be committed.`,
     };
   }
-  if (path.endsWith('.db') && path !== TRACKED_DB_SNAPSHOT) {
+  if (path.endsWith('.db')) {
     return {
       kind: 'local_db_copy',
       path,
       message:
-        `"${path}": local database copies must not be committed ` +
-        `(only the tracked snapshot ${TRACKED_DB_SNAPSHOT}).`,
+        `"${path}": databases are local-only and must not be committed ` +
+        `(tests build one with scripts/ci/build-test-db.sh).`,
     };
   }
-  if (TRANSIENT_TOP_LEVEL.some((prefix) => path.startsWith(prefix))) {
+  if (
+    TRANSIENT_TOP_LEVEL.some((prefix) => path.startsWith(prefix)) &&
+    !(RUNTIME_TRACKED_INPUTS as readonly string[]).includes(path)
+  ) {
     return {
       kind: 'transient_runtime',
       path,

@@ -21,7 +21,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# sqlite sidecars (tracked snapshot is prisma/dev.db; see docs/ARTIFACT_GOVERNANCE.md)
+# sqlite databases are local-only; tests build one with scripts/ci/build-test-db.sh
+*.db
 *.db-wal
 *.db-shm
 
@@ -57,7 +58,13 @@ next-env.d.ts
 
 # MUST_NOT_COMMIT — operational transient files (logs, runtime pids, lock files)
 logs/
-runtime/
+# runtime/ is machine-local state, except the hand-authored orchestrator inputs.
+runtime/*
+!runtime/agent_orchestrator/
+runtime/agent_orchestrator/*
+!runtime/agent_orchestrator/project_profile.json
+!runtime/agent_orchestrator/backlog.md
+!runtime/agent_orchestrator/backlog_research.json
 
 # MUST_NOT_COMMIT — real financial input data under data/manual/
 # Governance scaffold subdirs (p29b-dropzone) are tracked and exempt from this block.

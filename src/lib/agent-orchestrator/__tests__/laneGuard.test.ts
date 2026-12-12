@@ -40,12 +40,17 @@ import {
 import {
   DEFAULT_LANE,
   SCHEDULER_LANES,
+  type ProjectProfile,
   type SchedulerLane,
   type SchedulerState,
   type TaskRecord,
 } from '../types';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { loadSchedulerState } from '../storage';
+
+const PROFILE_FILE = join(__dirname, '..', '..', '..', '..', 'runtime', 'agent_orchestrator', 'project_profile.json');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -285,16 +290,22 @@ describe('B-01 Lane Guard — type constants', () => {
 });
 
 describe('B-01 Runtime safety', () => {
-  const SCHEDULER_STATE_FILE = join(
-    __dirname, '..', '..', '..', '..', 'runtime', 'agent_orchestrator', 'scheduler_state.json',
-  );
-
-  it('24. scheduler_state.json is readable and has a boolean schedulerEnabled field', () => {
-    // Weak guard: we only verify the file is parseable JSON with the expected field type.
-    // A stricter check for schedulerEnabled=false lives in providerCapability.test.ts (test 24).
-    expect(existsSync(SCHEDULER_STATE_FILE)).toBe(true);
-    const raw = readFileSync(SCHEDULER_STATE_FILE, 'utf-8');
-    const state = JSON.parse(raw) as Record<string, unknown>;
-    expect(typeof state['schedulerEnabled']).toBe('boolean');
+  it('24. a fresh scheduler_state.json has a boolean schedulerEnabled field', async () => {
+    // runtime/ is machine-local and untracked: build one the way the scheduler does.
+    const root = mkdtempSync(join(tmpdir(), 'lane-guard-runtime-'));
+    try {
+      const profile = {
+        ...(JSON.parse(readFileSync(PROFILE_FILE, 'utf-8')) as ProjectProfile),
+        orchestrator_root: root,
+        task_storage_path: join(root, 'tasks'),
+        log_storage_path: join(root, 'logs'),
+        database_path: join(root, 'orchestrator.db'),
+      };
+      await loadSchedulerState(profile);
+      const state = JSON.parse(readFileSync(join(root, 'scheduler_state.json'), 'utf-8')) as Record<string, unknown>;
+      expect(typeof state['schedulerEnabled']).toBe('boolean');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

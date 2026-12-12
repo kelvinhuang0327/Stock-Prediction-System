@@ -7,7 +7,6 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { execSync } from "child_process";
 
 const ROOT = path.resolve(__dirname, "../../../../");
 const FREEZE_MARKER = path.join(
@@ -127,18 +126,6 @@ describe("P27 Waiting-State Policy Guard", () => {
 
   it("governance next actions doc exists", () => {
     expect(fs.existsSync(GOVERNANCE_NEXT_ACTIONS)).toBe(true);
-  });
-
-  // DB / corpus must remain unchanged (no-write guard)
-  it("prisma dev.db has correct baseline SHA256", () => {
-    const result = execSync(
-      `shasum -a 256 "${path.join(ROOT, "prisma/dev.db")}"`,
-      { encoding: "utf-8" }
-    ).trim();
-    // Updated to the current committed SQLite fixture.
-    expect(result).toContain(
-      "2bc7d615ac8c01817d1bef32a727624980384a4210f1a693785e433062742400"
-    );
   });
 
   it("simulation corpus has 60 lines", () => {

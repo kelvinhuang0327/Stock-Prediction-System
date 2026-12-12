@@ -362,12 +362,3 @@ describe('P26A renderer fix — forbidden claims in source file', () => {
     });
 });
 
-// ── DB sha256 unchanged ───────────────────────────────────────────────────────
-
-describe('P26A renderer fix — DB unchanged', () => {
-    it('prisma/dev.db sha256 unchanged (no DB write)', () => {
-        // Updated to the current committed SQLite fixture.
-        const expected = '2bc7d615ac8c01817d1bef32a727624980384a4210f1a693785e433062742400';
-        expect(sha256File('prisma/dev.db')).toBe(expected);
-    });
-});
