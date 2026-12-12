@@ -44,24 +44,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Prepare deterministic SQLite DB state
-        run: |
-          command -v sqlite3 || { sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3; }
-          test -f prisma/dev.db
-          echo "DB_SHA256=$(shasum -a 256 prisma/dev.db | awk '{print $1}')"
-          ls -lh prisma/dev.db prisma/dev.db-wal prisma/dev.db-shm || true
-          rm -f prisma/dev.db-wal prisma/dev.db-shm
-          sqlite3 prisma/dev.db "PRAGMA integrity_check;"
-          sqlite3 prisma/dev.db "SELECT name, rootpage FROM sqlite_master WHERE type='table' AND name IN ('JobAlert','RecommendationHistory') ORDER BY name;"
-          cp prisma/dev.db prisma/dev.test.db
-
-      - name: Apply additive schema migrations to test database
-        run: |
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260501000000_strategy_proposal_cto_decision/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260501000001_cto_review_run_signal_backlog/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260520000000_add_chip_available_at/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260601040000_p144_add_job_alert_and_recommendation_history/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20261110000000_add_orchestrator_policy_persistence/migration.sql
+      - name: Build test database from schema
+        run: scripts/ci/build-test-db.sh prisma/dev.test.db
 
       - name: Generate Prisma client and verify delegates
         run: |
@@ -118,21 +102,21 @@ jobs:
         run: |
           pip install pytest numpy pandas
 
-      - name: Prepare deterministic SQLite DB state
-        run: |
-          command -v sqlite3 || { sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3; }
-          test -f prisma/dev.db
-          echo "DB_SHA256=$(shasum -a 256 prisma/dev.db | awk '{print $1}')"
-          ls -lh prisma/dev.db prisma/dev.db-wal prisma/dev.db-shm || true
-          rm -f prisma/dev.db-wal prisma/dev.db-shm
-          sqlite3 prisma/dev.db "PRAGMA integrity_check;"
-          sqlite3 prisma/dev.db "SELECT name, rootpage FROM sqlite_master WHERE type='table' AND name IN ('JobAlert','RecommendationHistory') ORDER BY name;"
-      
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build test database from schema
+        run: scripts/ci/build-test-db.sh prisma/dev.db
+
       - name: Run Python tests
         run: |
           pytest tests/ -v --tb=short
-        env:
-          DATABASE_URL: file:./dev.db
 
   build:
     runs-on: ubuntu-latest
@@ -167,17 +151,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Prepare deterministic SQLite DB state
-        run: |
-          command -v sqlite3 || { sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3; }
-          test -f prisma/dev.db
-          cp prisma/dev.db prisma/dev.test.db
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260501000000_strategy_proposal_cto_decision/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260501000001_cto_review_run_signal_backlog/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260520000000_add_chip_available_at/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20260601040000_p144_add_job_alert_and_recommendation_history/migration.sql
-          sqlite3 prisma/dev.test.db < prisma/migrations/20261110000000_add_orchestrator_policy_persistence/migration.sql
-      
+      - name: Build test database from schema
+        run: scripts/ci/build-test-db.sh prisma/dev.test.db
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
       

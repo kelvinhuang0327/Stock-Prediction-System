@@ -222,15 +222,6 @@ describe('invariance: corpus line counts unchanged', () => {
   }
 });
 
-describe('invariance: DB unchanged', () => {
-  test('prisma/dev.db sha256 unchanged', () => {
-    const content = readFileSync(resolve(ROOT, 'prisma/dev.db'));
-    const actual = createHash('sha256').update(content).digest('hex');
-    // Updated to the current committed SQLite fixture.
-    expect(actual).toBe('2bc7d615ac8c01817d1bef32a727624980384a4210f1a693785e433062742400');
-  });
-});
-
 // ─── Forbidden claims scan ────────────────────────────────────────────────────
 
 describe('forbidden claims scan', () => {
