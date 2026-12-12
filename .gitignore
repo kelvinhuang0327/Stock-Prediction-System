@@ -69,3 +69,8 @@ data/manual/
 !data/manual/news-event/
 !data/manual/news-event/p29b-dropzone/
 !data/manual/news-event/p29b-dropzone/**
+
+# regenerable root-level dumps (orchestrator target_outputs, backtest logs)
+/*_output*.txt
+/*_report.json
+/*_table.json
