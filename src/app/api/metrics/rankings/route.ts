@@ -21,7 +21,17 @@ export async function GET(request: Request) {
             { status: 422 },
         );
     }
-    const limit = parseInt(searchParams.get('limit') || '3');
+    // Phase 17: 省略/空值維持既有預設 3；明確提供但非正整數回 422，
+    // 不再讓 parseInt 靜默截斷（'1.5'→1、'10abc'→10）、變 NaN 或
+    // 負值掩蓋 typo（承接 Phase 16 institutional limit）。
+    const rawLimit = searchParams.get('limit');
+    const limit = !rawLimit ? 3 : /^\d+$/.test(rawLimit) ? Number(rawLimit) : null;
+    if (limit === null || limit === 0) {
+        return NextResponse.json(
+            { error: 'limit 必須為正整數', field: 'limit' },
+            { status: 422 },
+        );
+    }
     const asOfDate = searchParams.get('date') || undefined;
 
     try {
