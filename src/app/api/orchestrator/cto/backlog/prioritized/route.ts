@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { getPrioritizedBacklog } from '@/lib/agent-orchestrator/backlogService';
 import { selectNextBatch, getExecutionPolicyMode, setExecutionPolicyMode } from '@/lib/agent-orchestrator/executionPolicy';
 import type { ExecutionPolicyMode } from '@/lib/agent-orchestrator/ctoTypes';
@@ -8,7 +9,9 @@ const VALID_MODES: ExecutionPolicyMode[] = ['strict_priority', 'balanced', 'fair
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get('limit') ?? '20', 10), 100);
+    const limitParam = readIntParam(searchParams, 'limit', { defaultValue: 20, max: 100 });
+    if (!limitParam.ok) return limitParam.response;
+    const limit = limitParam.value;
     const [items, mode] = await Promise.all([
       getPrioritizedBacklog(limit),
       getExecutionPolicyMode(),

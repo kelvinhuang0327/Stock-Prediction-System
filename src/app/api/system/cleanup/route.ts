@@ -19,6 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { DataRetentionService, DEFAULT_RETENTION_POLICY, MIN_RETENTION_DAYS } from '@/lib/data/DataRetentionService';
 
 export const dynamic = 'force-dynamic';
@@ -29,27 +30,35 @@ export async function GET(req: NextRequest) {
   // Default to dryRun=true for safety — require explicit opt-in to real deletes
   const dryRun = searchParams.get('dryRun') !== 'false';
 
+  // 明確提供但不是正整數的天數回 422，不再讓 parseInt 變成 NaN 傳進清理服務。
+  const dayParams = {
+    retentionDays: readIntParam(searchParams, 'retentionDays'),
+    marketDays: readIntParam(searchParams, 'marketDays'),
+    candidateDays: readIntParam(searchParams, 'candidateDays'),
+    watchlistDays: readIntParam(searchParams, 'watchlistDays'),
+    portfolioImpactDays: readIntParam(searchParams, 'portfolioImpactDays'),
+    logDays: readIntParam(searchParams, 'logDays'),
+  };
+  for (const param of Object.values(dayParams)) {
+    if (!param.ok) return param.response;
+  }
+  const days = (key: keyof typeof dayParams): number | undefined => {
+    const param = dayParams[key];
+    return param.ok ? param.value : undefined;
+  };
+
   // Global override (applied to all tables if per-table not specified)
-  const globalDays = searchParams.has('retentionDays')
-    ? Math.max(parseInt(searchParams.get('retentionDays')!, 10), MIN_RETENTION_DAYS)
+  const retentionDays = days('retentionDays');
+  const globalDays = retentionDays !== undefined
+    ? Math.max(retentionDays, MIN_RETENTION_DAYS)
     : undefined;
 
   const policy = {
-    dailyMarketSnapshot: searchParams.has('marketDays')
-      ? parseInt(searchParams.get('marketDays')!, 10)
-      : globalDays ?? DEFAULT_RETENTION_POLICY.dailyMarketSnapshot,
-    dailyCandidateSnapshot: searchParams.has('candidateDays')
-      ? parseInt(searchParams.get('candidateDays')!, 10)
-      : globalDays ?? DEFAULT_RETENTION_POLICY.dailyCandidateSnapshot,
-    dailyWatchlistSnapshot: searchParams.has('watchlistDays')
-      ? parseInt(searchParams.get('watchlistDays')!, 10)
-      : globalDays ?? DEFAULT_RETENTION_POLICY.dailyWatchlistSnapshot,
-    portfolioImpactSnapshot: searchParams.has('portfolioImpactDays')
-      ? parseInt(searchParams.get('portfolioImpactDays')!, 10)
-      : globalDays ?? DEFAULT_RETENTION_POLICY.portfolioImpactSnapshot,
-    notificationDeliveryLog: searchParams.has('logDays')
-      ? parseInt(searchParams.get('logDays')!, 10)
-      : globalDays ?? DEFAULT_RETENTION_POLICY.notificationDeliveryLog,
+    dailyMarketSnapshot: days('marketDays') ?? globalDays ?? DEFAULT_RETENTION_POLICY.dailyMarketSnapshot,
+    dailyCandidateSnapshot: days('candidateDays') ?? globalDays ?? DEFAULT_RETENTION_POLICY.dailyCandidateSnapshot,
+    dailyWatchlistSnapshot: days('watchlistDays') ?? globalDays ?? DEFAULT_RETENTION_POLICY.dailyWatchlistSnapshot,
+    portfolioImpactSnapshot: days('portfolioImpactDays') ?? globalDays ?? DEFAULT_RETENTION_POLICY.portfolioImpactSnapshot,
+    notificationDeliveryLog: days('logDays') ?? globalDays ?? DEFAULT_RETENTION_POLICY.notificationDeliveryLog,
   };
 
   try {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { prisma } from '@/lib/prisma';
 import { apiCache } from '@/lib/cache';
 import { detectRegimeForPeriod, buildRegimeTimeline, MarketRegime, RegimeTimelineEntry } from '@/lib/market/MarketRegimeEngine';
@@ -248,7 +249,9 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const symbol = searchParams.get('symbol') || '';
     const strategy = searchParams.get('strategy') || 'ma_cross';
-    const months = parseInt(searchParams.get('months') || '12');
+    const monthsParam = readIntParam(searchParams, 'months', { defaultValue: 12 });
+    if (!monthsParam.ok) return monthsParam.response;
+    const months = monthsParam.value;
 
     if (!symbol) {
         // Return list of backtestable stocks
