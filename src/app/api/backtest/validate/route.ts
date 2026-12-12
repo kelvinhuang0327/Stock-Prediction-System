@@ -35,7 +35,8 @@ import {
 import {
   validateBacktestResult,
 } from '@/lib/backtest/AntiDeceptionValidator';
-import { resolveAsOfDate } from '@/lib/data/AsOfDataGate';
+import { resolveValidateWindow } from '@/lib/backtest/ValidateRouteWindow';
+import { resolveValidateSelection } from '@/lib/backtest/ValidateRouteSelection';
 
 const STRATEGIES = {
   asset_doubling: AssetDoublingAdapter,
@@ -44,31 +45,66 @@ const STRATEGIES = {
 };
 
 export async function POST(request: NextRequest) {
+  // Phase 6: 無效 JSON / 非物件 body 為客戶端錯誤 (400)，不落入 500。
+  let body: Record<string, unknown>;
   try {
-    const body = await request.json();
+    const parsed: unknown = await request.json();
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json(
+        { error: 'Request body 必須為 JSON 物件' },
+        { status: 400 }
+      );
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { error: 'Invalid JSON body' },
+      { status: 400 }
+    );
+  }
+
+  try {
     const {
       stockId,
-      strategy: strategyKey = 'asset_doubling',
-      months = 12,
-      costs: costModel = 'discounted',
+      strategy: strategyRaw,
+      months,
+      costs: costsRaw,
       asOfDate: asOfDateRaw,
     } = body;
 
-    if (!stockId) {
+    if (typeof stockId !== 'string' || !stockId) {
       return NextResponse.json(
         { error: '請提供股票代號 (stockId)' },
         { status: 400 }
       );
     }
 
-    // P0-03: as-of gate — cap data queries to asOfDate.
-    const asOfDate = resolveAsOfDate(asOfDateRaw);
-    const asOfDb = asOfDate.replace(/-/g, ''); // YYYYMMDD for DB string comparison
+    // Phase 7: 未知 strategy/costs 回 422 並列出允許值，不再靜默
+    // fallback 到 asset_doubling / discounted；省略欄位維持既有預設。
+    const selection = resolveValidateSelection(strategyRaw, costsRaw);
+    if (!selection.ok) {
+      return NextResponse.json(
+        {
+          error: selection.message,
+          field: selection.field,
+          allowed: selection.allowed,
+        },
+        { status: 422 }
+      );
+    }
+    const { strategyKey, costModel } = selection;
 
-    const validMonths = Math.max(3, Math.min(24, months));
-    const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - validMonths);
-    const startDateStr = startDate.toISOString().slice(0, 10).replace(/-/g, '');
+    // P0-03: as-of gate — cap data queries to asOfDate.
+    // Phase 6: 查詢窗以 asOfDate 為錨（非現在）；months/asOfDate
+    // 輸入錯誤回 422，不再 throw 落入 500。
+    const window = resolveValidateWindow(months, asOfDateRaw);
+    if (!window.ok) {
+      return NextResponse.json(
+        { error: window.message, field: window.field },
+        { status: 422 }
+      );
+    }
+    const { asOfDate, asOfDb, startDateDb: startDateStr } = window;
 
     // Fetch historical data (point-in-time, chronological), capped at asOfDate
     const quotes = await prisma.stockQuote.findMany({
@@ -109,8 +145,8 @@ export async function POST(request: NextRequest) {
       costs: tradingCosts,
     };
 
-    // Select strategy
-    const strategy = STRATEGIES[strategyKey as keyof typeof STRATEGIES] ?? AssetDoublingAdapter;
+    // Select strategy（strategyKey 已驗證，不 fallback）
+    const strategy = STRATEGIES[strategyKey];
 
     // === Run backtest ===
     const strategyResult = runBacktest(strategy, data, config);

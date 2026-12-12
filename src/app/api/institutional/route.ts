@@ -16,7 +16,17 @@ const chipModel = (prisma as any).institutionalChip;
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const severityFilter = searchParams.get('severity') || '';
-    const limit = parseInt(searchParams.get('limit') || '50');
+    // Phase 16: 省略/空值維持既有預設 50；明確提供但非正整數回 422，
+    // 不再讓 parseInt 靜默截斷（'1.5'→1、'10abc'→10）、變 NaN 或
+    // 負值 slice 掩蓋 typo（承接 Phase 15 rankings limit）。
+    const rawLimit = searchParams.get('limit');
+    const limit = !rawLimit ? 50 : /^\d+$/.test(rawLimit) ? Number(rawLimit) : null;
+    if (limit === null || limit === 0) {
+        return NextResponse.json(
+            { error: 'limit 必須為正整數', field: 'limit' },
+            { status: 422 },
+        );
+    }
 
     try {
         // Check chip data availability

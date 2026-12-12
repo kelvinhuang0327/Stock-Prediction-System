@@ -9,7 +9,12 @@ const mockCacheGet = jest.fn();
 const mockCacheSet = jest.fn();
 
 jest.mock('next/server', () => ({
-    NextResponse: { json: (body: unknown) => ({ json: async () => body }) },
+    NextResponse: {
+        json: (body: unknown, init?: { status?: number }) => ({
+            status: init?.status ?? 200,
+            json: async () => body,
+        }),
+    },
 }));
 
 jest.mock('@/lib/prisma', () => ({
@@ -109,6 +114,40 @@ describe('GET /api/signals', () => {
         const cachedResponse = await GET(request('?limit=1&minStrength=101'));
         await expect(cachedResponse.json()).resolves.toEqual({ source: 'cached', data: [] });
         expect(mockStockFindMany).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5', '10abc'])(
+        'returns 422 for invalid limit=%s without querying or caching',
+        async (limit) => {
+            const { GET } = await import('../route');
+            const response = await GET(request(`?limit=${limit}`));
+
+            expect(response.status).toBe(422);
+            await expect(response.json()).resolves.toMatchObject({ field: 'limit' });
+            expect(mockCacheGet).not.toHaveBeenCalled();
+            expect(mockStockFindMany).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each(['-1', 'abc', '1.5', '10abc'])(
+        'returns 422 for invalid minStrength=%s without querying or caching',
+        async (minStrength) => {
+            const { GET } = await import('../route');
+            const response = await GET(request(`?minStrength=${minStrength}`));
+
+            expect(response.status).toBe(422);
+            await expect(response.json()).resolves.toMatchObject({ field: 'minStrength' });
+            expect(mockCacheGet).not.toHaveBeenCalled();
+            expect(mockStockFindMany).not.toHaveBeenCalled();
+        },
+    );
+
+    it('defaults limit/minStrength when empty', async () => {
+        const { GET } = await import('../route');
+        const response = await GET(request('?limit=&minStrength='));
+
+        expect(response.status).toBe(200);
+        expect(mockCacheSet).toHaveBeenCalledWith('signals:30:0', expect.anything(), 300);
     });
 
     it('returns a stable error response when the database query fails', async () => {

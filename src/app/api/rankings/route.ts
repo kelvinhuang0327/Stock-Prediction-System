@@ -10,11 +10,36 @@ import type { RankingsRowItem, RankingsCoverage, RankingsApiResponse } from '@/t
  * 不使用 mock 資料。若 DB 無資料，回傳空陣列 + 資料狀態。
  * 回傳 coverage, sample_size, last_updated 給前端。
  */
+const RANKING_TYPES = ['foreign', 'trust', 'dealer', 'volume', 'gainers', 'losers', 'sector'] as const;
+
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const type = searchParams.get('type') || 'foreign';
+    // Phase 8: 未知 type 回 422 並列出允許值，不再以 200 空資料靜默
+    // 掩蓋 typo（fetchFromDB 對未知 type 回 null、coverage 走 quote 分支）。
+    // 省略/空值維持既有預設 foreign。
+    if (!(RANKING_TYPES as readonly string[]).includes(type)) {
+        return NextResponse.json(
+            {
+                error: `type 必須為 ${RANKING_TYPES.join(' | ')} 之一`,
+                field: 'type',
+                allowed: RANKING_TYPES,
+            },
+            { status: 422 },
+        );
+    }
     const sectorFilter = searchParams.get('sector') || '';
-    const limit = parseInt(searchParams.get('limit') || '50');
+    // Phase 15: 省略/空值維持既有預設 50；明確提供但非正整數回 422，
+    // 不再讓 parseInt 靜默截斷（'1.5'→1、'10abc'→10）、變 NaN 或
+    // 負值 slice 掩蓋 typo（承接 Phase 14 signals limit）。
+    const rawLimit = searchParams.get('limit');
+    const limit = !rawLimit ? 50 : /^\d+$/.test(rawLimit) ? Number(rawLimit) : null;
+    if (limit === null || limit === 0) {
+        return NextResponse.json(
+            { error: 'limit 必須為正整數', field: 'limit' },
+            { status: 422 },
+        );
+    }
 
     const cacheKey = `rankings:${type}:${sectorFilter}:${limit}`;
     const cached = apiCache.get<RankingsApiResponse>(cacheKey);

@@ -4,7 +4,7 @@ import { chipAnomalyScanner } from '@/lib/scanners/ChipAnomalyScanner';
 
 jest.mock('next/server', () => ({
   NextResponse: {
-    json: (body: unknown) => ({ status: 200, json: async () => body }),
+    json: (body: unknown, init?: { status?: number }) => ({ status: init?.status ?? 200, json: async () => body }),
   },
 }));
 
@@ -181,6 +181,23 @@ describe('GET /api/institutional', () => {
     expect((await json(res)).data).toMatchObject([
       { symbol: 'B', anomalyScore: 95 },
     ]);
+  });
+
+  it.each(['abc', '0', '-5', '1.5', '10abc'])(
+    'returns 422 for invalid limit=%s without touching the database',
+    async (limit) => {
+      const res = await GET(request(`?limit=${limit}`));
+      expect(res.status).toBe(422);
+      expect(await json(res)).toMatchObject({ field: 'limit' });
+      expect(chipModel.count).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the default limit for an empty limit value', async () => {
+    const res = await GET(request('?limit='));
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ data: [], source: 'empty' });
+    expect(chipModel.count).toHaveBeenCalledTimes(1);
   });
 
   it('returns an error payload and status 200 when database access throws', async () => {

@@ -10,10 +10,31 @@ import type { SignalsApiResponse, SignalsCoverage } from '@/types/api-payloads';
  * 僅使用 DB 中的真實歷史行情計算。不使用 mock 資料。
  * 只會為有 ≥60 天報價資料的股票計算信號。
  */
+function parseNonNegativeInt(value: string | null, fallback: number): number | null {
+    // Phase 14: 省略/空值維持既有預設；明確提供但非非負整數回 null，
+    // 由呼叫端回 422，不再讓 parseInt 靜默截斷（'1.5'→1、'10abc'→10）
+    // 或變 NaN 掩蓋 typo。
+    if (!value) return fallback;
+    if (!/^\d+$/.test(value)) return null;
+    return Number(value);
+}
+
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
-    const limit = parseInt(searchParams.get('limit') || '30');
-    const minStrength = parseInt(searchParams.get('minStrength') || '0');
+    const limit = parseNonNegativeInt(searchParams.get('limit'), 30);
+    if (limit === null || limit === 0) {
+        return NextResponse.json(
+            { error: 'limit 必須為正整數', field: 'limit' },
+            { status: 422 },
+        );
+    }
+    const minStrength = parseNonNegativeInt(searchParams.get('minStrength'), 0);
+    if (minStrength === null) {
+        return NextResponse.json(
+            { error: 'minStrength 必須為非負整數', field: 'minStrength' },
+            { status: 422 },
+        );
+    }
 
     const cacheKey = `signals:${limit}:${minStrength}`;
     const cached = apiCache.get<SignalsApiResponse>(cacheKey);
