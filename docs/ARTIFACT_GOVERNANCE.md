@@ -32,11 +32,13 @@ investment advice (see the disclaimer in `README.md`).
 - **Test artifacts** (`playwright-report/`, `test-results/`, `coverage/`)
   are CI/local by-products and are git-ignored; upload them as CI artifacts
   instead of committing them.
-- **Databases**: `prisma/dev.db` is a tracked snapshot used by CI
-  (guarded by the DB SHA check in `.github/workflows/test-gate.yml`).
-  Do not commit WAL/SHM sidecar files (`*.db-wal`, `*.db-shm`) or local
-  database copies; changing the tracked snapshot needs its own reviewed
-  change that updates the guard.
+- **Databases**: no `*.db` file is tracked. `prisma/dev.db` is each
+  machine's own data. Tests and CI build a database from
+  `prisma/schema.prisma` plus the small seed in `prisma/fixtures/test_seed.sql`
+  with `scripts/ci/build-test-db.sh <path>`.
+- **runtime/**: machine-local orchestrator state, not tracked, except the
+  hand-authored inputs `project_profile.json`, `backlog.md` and
+  `backlog_research.json` under `runtime/agent_orchestrator/`.
 - **Secrets / real input data**: never commit `.env*` (except a future
   `.env.example` with placeholder values only), tokens, or real financial
   input data. Existing `MUST_NOT_COMMIT` rules in `.gitignore` and the
@@ -45,8 +47,7 @@ investment advice (see the disclaimer in `README.md`).
 ## Legacy root artifacts
 
 The repository root still contains historical generated files (for example
-`backtest_*_output*.txt`, assorted `*_report.json` / `*_table.json`, and a
-root `dev.db`). They are kept for provenance. New work should not add more
+`backtest_*_output*.txt`, assorted `*_report.json` / `*_table.json`). They are kept for provenance. New work should not add more
 files of this kind to the root, and should not assume these files are
 current; check their dates and regenerating scripts before citing them.
 

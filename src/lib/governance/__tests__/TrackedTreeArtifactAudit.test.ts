@@ -7,12 +7,7 @@ import { auditArtifactPaths } from '../ArtifactPathAudit';
  * The only exceptions are the legacy paths below, which wait on an owner
  * decision (live local state; untracking them changes what a pull does).
  */
-const LEGACY_PREFIXES = [
-  'runtime/',
-  'dev.db',
-  'prisma/dev.p24_premigration_backup_2026-05-12_0716.db',
-  'data/manual/monthly-revenue/',
-] as const;
+const LEGACY_PREFIXES = ['data/manual/monthly-revenue/'] as const;
 
 function trackedFiles(): string[] {
   return execSync('git ls-files -z', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })

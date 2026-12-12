@@ -31,20 +31,6 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
-      - name: Assert DB SHA unchanged (local-only guard)
-        run: |
-          EXPECTED="2bc7d615ac8c01817d1bef32a727624980384a4210f1a693785e433062742400"
-          if [ -f prisma/dev.db ]; then
-            ACTUAL=$(sha256sum prisma/dev.db | awk '{print $1}')
-            if [ "$ACTUAL" != "$EXPECTED" ]; then
-              echo "DB_SHA_MISMATCH: $ACTUAL != $EXPECTED"
-              exit 1
-            fi
-            echo "DB_SHA_OK"
-          else
-            echo "DB_SHA_SKIP: prisma/dev.db not present in CI environment (local-only guard)"
-          fi
-
       - name: Run onlineValidation suite
         run: npx jest src/lib/onlineValidation/__tests__ --no-coverage --forceExit
         env:
