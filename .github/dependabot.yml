@@ -21,10 +21,3 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-
-  # Python dependencies (if using requirements.txt)
-  - package-ecosystem: pip
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
