@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
-    const limit = parseInt(searchParams.get('limit') || '20');
-    const page = parseInt(searchParams.get('page') || '1');
+    const limitParam = readIntParam(searchParams, 'limit', { defaultValue: 20 });
+    if (!limitParam.ok) return limitParam.response;
+    const pageParam = readIntParam(searchParams, 'page', { defaultValue: 1 });
+    if (!pageParam.ok) return pageParam.response;
+    const limit = limitParam.value;
+    const page = pageParam.value;
     const skip = (page - 1) * limit;
     const search = searchParams.get('search') || '';
 

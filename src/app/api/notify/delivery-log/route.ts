@@ -11,12 +11,15 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { readIntParam } from '@/lib/http/queryParams';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get('limit') ?? '20', 10), 100);
+    const limitParam = readIntParam(searchParams, 'limit', { defaultValue: 20, max: 100 });
+    if (!limitParam.ok) return limitParam.response;
+    const limit = limitParam.value;
     const channel = searchParams.get('channel') ?? undefined;
     const status  = searchParams.get('status')  ?? undefined;
     const date    = searchParams.get('date')     ?? undefined;
