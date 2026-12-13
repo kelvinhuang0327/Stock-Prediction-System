@@ -109,7 +109,7 @@ try {
 }
 
 // ─── Migration draft file exists ─────────────────────────────────────────────
-const migrationSql = path.join(__dirname, '..', 'prisma', 'migrations',
+const migrationSql = path.join(__dirname, '..', 'prisma', 'migrations_legacy',
   '20260512000000_monthly_revenue_release_date_pit_draft', 'migration.sql');
 assert('migration draft SQL exists', fileExists(migrationSql), { path: migrationSql });
 

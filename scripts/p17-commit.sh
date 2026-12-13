@@ -9,7 +9,7 @@ git add \
   src/lib/fundamentals/FundamentalResearchService.ts \
   src/lib/fundamentals/StockFundamentalSnapshot.ts \
   prisma/schema.prisma \
-  prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql \
+  prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql \
   scripts/validate-p17-monthly-revenue-query-gate-patch.js \
   scripts/run-p17-artifact-validation.js \
   outputs/online_validation/p17monthly_revenue_patch_preflight.json \

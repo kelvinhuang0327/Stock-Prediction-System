@@ -118,7 +118,7 @@ gate('A17', 'prisma/schema.prisma contains releaseDateSource',
 gate('A18', 'prisma/schema.prisma contains releaseDateConfidence',
   schemaContent.includes('releaseDateConfidence'));
 gate('A19', 'Migration SQL exists: 20260512000000_monthly_revenue_release_date_pit_draft',
-  fileExists('prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql'));
+  fileExists('prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql'));
 gate('A20', 'MonthlyRevenueAvailability.ts exists',
   fileExists('src/lib/onlineValidation/MonthlyRevenueAvailability.ts'));
 
@@ -126,7 +126,7 @@ gate('A20', 'MonthlyRevenueAvailability.ts exists',
 let migrationSql = '';
 try {
   migrationSql = fs.readFileSync(
-    'prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql', 'utf8');
+    'prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql', 'utf8');
 } catch {}
 const sqlAddsCols = migrationSql.includes('releaseDate') &&
   migrationSql.includes('releaseDateSource') &&

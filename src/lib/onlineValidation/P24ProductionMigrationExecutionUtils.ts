@@ -441,7 +441,7 @@ export function buildRollbackReadinessCheck(inputs: {
 
   return {
     backupFileAccessible: inputs.backupFileExists,
-    rollbackSqlPath: 'prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
+    rollbackSqlPath: 'prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
     rollbackTriggersDocumented: inputs.triggersDocumented,
     restoreProcedureDocumented: inputs.procedureDocumented,
     migrationStatusKnown: inputs.migrationStatusKnown,
