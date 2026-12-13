@@ -1,5 +1,4 @@
 import { execFile as execFileCallback } from 'node:child_process';
-import nodePath from 'node:path';
 import { promisify } from 'node:util';
 
 const execFile = promisify(execFileCallback);
@@ -55,9 +54,8 @@ interface PolicyCommandInput {
   taskId?: number | string | null;
 }
 
-function executionPolicyScriptPath(): string {
-  return nodePath.join(process.cwd(), 'execution_policy.py');
-}
+// Run as a module from the repo root so `pylib` resolves via cwd on sys.path.
+export const EXECUTION_POLICY_MODULE = 'pylib.execution_policy';
 
 function serializeOptional(value: string | number | null | undefined): string {
   if (value == null) return '';
@@ -65,7 +63,7 @@ function serializeOptional(value: string | number | null | undefined): string {
 }
 
 async function runPolicyCommand<T>(command: string, args: string[] = []): Promise<T> {
-  const { stdout } = await execFile('python3', [executionPolicyScriptPath(), command, '--project-root', process.cwd(), ...args], {
+  const { stdout } = await execFile('python3', ['-m', EXECUTION_POLICY_MODULE, command, '--project-root', process.cwd(), ...args], {
     cwd: process.cwd(),
   });
   return JSON.parse(stdout) as T;

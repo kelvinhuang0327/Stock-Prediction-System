@@ -22,7 +22,7 @@ import numpy as np
 # Add project root to path
 sys.path.append(os.getcwd())
 
-from rolling_backtest_engine import RollingBacktestEngine
+from pylib.rolling_backtest_engine import RollingBacktestEngine
 
 class StrategySandbox:
     def __init__(self, db_path='prisma/dev.db'):

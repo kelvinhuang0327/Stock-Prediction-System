@@ -1,6 +1,6 @@
 jest.resetModules();
 
-// Mock child_process so the test doesn't depend on runtime execution_policy.py state
+// Mock child_process so the test doesn't depend on runtime pylib/execution_policy.py state
 jest.mock('node:child_process', () => {
   const mockStdout = JSON.stringify({
     allowed: true,
@@ -29,6 +29,7 @@ jest.mock('node:child_process', () => {
   return { execFile: mockExecFile };
 });
 
+import { execFile } from 'node:child_process';
 import {
   evaluateExecutionPolicy,
   getPolicySkipMessage,
@@ -52,4 +53,16 @@ test('getPolicySkipMessage returns expected messages', () => {
 test('recordLlmExecution returns ok field', async () => {
   const res = await recordLlmExecution({ caller: 'ai_service' });
   expect(res).toHaveProperty('ok');
+});
+
+// The policy script lives in the pylib package; it must be spawned as a module
+// from the repo root (tests/test_pylib_imports.py runs the same command for real).
+test('spawns the policy as `python3 -m pylib.execution_policy` from cwd', async () => {
+  const promisified = (execFile as unknown as Record<symbol, jest.Mock>)[Symbol.for('nodejs.util.promisify.custom')];
+  promisified.mockClear();
+  await evaluateExecutionPolicy({ caller: 'ai_service' });
+  const [cmd, args, opts] = promisified.mock.calls[0];
+  expect(cmd).toBe('python3');
+  expect(args.slice(0, 5)).toEqual(['-m', 'pylib.execution_policy', 'evaluate', '--project-root', process.cwd()]);
+  expect(opts).toEqual({ cwd: process.cwd() });
 });
