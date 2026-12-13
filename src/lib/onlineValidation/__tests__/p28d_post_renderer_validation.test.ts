@@ -19,6 +19,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { reviewCase, type WalkthroughCaseInput } from '../P5WalkthroughReviewUtils';
 import { corpusRowToWalkthroughCaseInput, type CorpusRow } from '../P26ACorpusRowAdapter';
@@ -269,7 +270,8 @@ const CASES_9: Array<{
 // ─── PART C: 9-case integrated review validation ──────────────────────────────
 
 describe('P28D PART C: 9-case integrated review validation', () => {
-  const ARTIFACT_DIR = path.join(process.cwd(), 'outputs', 'online_validation');
+  // Regenerate tracked artifacts only on purpose (VALIDATION_ARTIFACT_DIR=outputs/online_validation).
+  const ARTIFACT_DIR = process.env.VALIDATION_ARTIFACT_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'p28d-'));
 
   const results: Array<Record<string, unknown>> = [];
 
@@ -378,7 +380,8 @@ describe('P28D PART C: 9-case integrated review validation', () => {
 
 describe('P28D PART D: P3/P19 corpus regression sweep', () => {
   const CORPUS_DIR = path.join(process.cwd(), 'outputs', 'online_validation');
-  const ARTIFACT_DIR = CORPUS_DIR;
+  // Regenerate tracked artifacts only on purpose (VALIDATION_ARTIFACT_DIR=outputs/online_validation).
+  const ARTIFACT_DIR = process.env.VALIDATION_ARTIFACT_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'p28d-'));
 
   function sampleRows(lines: string[], totalCount: number): string[] {
     const sampled = new Set<number>();

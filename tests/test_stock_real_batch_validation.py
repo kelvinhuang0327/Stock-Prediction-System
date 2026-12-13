@@ -41,11 +41,14 @@ from scripts.run_stock_real_batch_validation import (
     run_batch_pipeline,
     DATA_INSUFFICIENT,
     DB_PATH,
-    OUTPUT_BATCH_BASE,
     BATCH_WINDOWS,
 )
 
 # ── Fixtures / helpers ─────────────────────────────────────────────────────────
+
+# Pipeline runs in this module write to a temp dir, never to the tracked
+# outputs/stock_validation_real_batch tree.
+OUT_BASE = Path(tempfile.mkdtemp(prefix="stock_real_batch_"))
 
 def _make_temp_db_with_quotes(rows_per_symbol: Dict[str, List[str]]) -> str:
     """Create a temp DB with StockQuote data for testing."""
@@ -98,6 +101,7 @@ def _make_argparse_ns(**kwargs) -> Any:
         "window_days": 1500,
         "min_rows": 300,
         "permutations": 50,
+        "output_dir": OUT_BASE,
     }
     defaults.update(kwargs)
     for k, v in defaults.items():
@@ -216,7 +220,7 @@ def test_batch_output_paths_created():
     )
     run_batch_pipeline(args)
 
-    base = OUTPUT_BATCH_BASE / test_date.replace("-", "")
+    base = OUT_BASE / test_date.replace("-", "")
     assert base.exists(), f"Output dir not created: {base}"
 
     registry_path = ROOT / "research" / "stock_hypothesis_registry.json"
@@ -245,7 +249,7 @@ def test_batch_summary_json_parseable_and_complete():
     )
     run_batch_pipeline(args)
 
-    summary_path = OUTPUT_BATCH_BASE / test_date.replace("-", "") / "batch_summary.json"
+    summary_path = OUT_BASE / test_date.replace("-", "") / "batch_summary.json"
     assert summary_path.exists()
     summary = json.loads(summary_path.read_text())
 
@@ -278,7 +282,7 @@ def test_bh_fdr_fields_in_results():
     run_batch_pipeline(args)
 
     registry = json.loads((ROOT / "research" / "stock_hypothesis_registry.json").read_text())
-    base = OUTPUT_BATCH_BASE / test_date.replace("-", "")
+    base = OUT_BASE / test_date.replace("-", "")
     for hyp in registry["hypotheses"]:
         hid = hyp["hypothesis_id"]
         gr_path = base / "2330" / hid.lower() / "gate_result.json"
@@ -308,7 +312,7 @@ def test_data_lineage_exists_for_all_results():
     run_batch_pipeline(args)
 
     registry = json.loads((ROOT / "research" / "stock_hypothesis_registry.json").read_text())
-    base = OUTPUT_BATCH_BASE / test_date.replace("-", "")
+    base = OUT_BASE / test_date.replace("-", "")
     for hyp in registry["hypotheses"]:
         hid = hyp["hypothesis_id"]
         lineage_path = base / "2330" / hid.lower() / "data_lineage.json"
@@ -335,7 +339,7 @@ def test_no_production_write_in_repro_pack():
     run_batch_pipeline(args)
 
     registry = json.loads((ROOT / "research" / "stock_hypothesis_registry.json").read_text())
-    base = OUTPUT_BATCH_BASE / test_date.replace("-", "")
+    base = OUT_BASE / test_date.replace("-", "")
     for hyp in registry["hypotheses"]:
         hid = hyp["hypothesis_id"]
         repro_path = base / "2330" / hid.lower() / "reproducibility_pack.json"
@@ -363,13 +367,13 @@ def test_no_random_split_in_outputs():
     )
     run_batch_pipeline(args)
 
-    summary_path = OUTPUT_BATCH_BASE / test_date.replace("-", "") / "batch_summary.json"
+    summary_path = OUT_BASE / test_date.replace("-", "") / "batch_summary.json"
     summary = json.loads(summary_path.read_text())
     assert summary["random_split_violation_count"] == 0
 
     # Also check repro packs
     registry = json.loads((ROOT / "research" / "stock_hypothesis_registry.json").read_text())
-    base = OUTPUT_BATCH_BASE / test_date.replace("-", "")
+    base = OUT_BASE / test_date.replace("-", "")
     for hyp in registry["hypotheses"]:
         hid = hyp["hypothesis_id"]
         repro_path = base / "2330" / hid.lower() / "reproducibility_pack.json"
@@ -506,7 +510,7 @@ def test_batch_summary_md_created():
     )
     run_batch_pipeline(args)
 
-    md_path = OUTPUT_BATCH_BASE / test_date.replace("-", "") / "batch_summary.md"
+    md_path = OUT_BASE / test_date.replace("-", "") / "batch_summary.md"
     assert md_path.exists(), "batch_summary.md not created"
     content = md_path.read_text()
     assert "P3-07" in content

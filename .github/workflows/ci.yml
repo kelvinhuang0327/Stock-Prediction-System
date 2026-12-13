@@ -88,6 +88,11 @@ jobs:
           name: coverage-report
           path: coverage/
 
+      - name: Tests must not change the working tree
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
   test-python:
     runs-on: ubuntu-latest
     steps:
@@ -117,6 +122,11 @@ jobs:
       - name: Run Python tests
         run: |
           pytest tests/ -v --tb=short
+
+      - name: Tests must not change the working tree
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
 
   build:
     runs-on: ubuntu-latest
