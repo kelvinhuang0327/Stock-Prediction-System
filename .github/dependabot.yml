@@ -1,19 +1,16 @@
 version: 2
 
 updates:
-  # npm dependencies
+  # Groups every npm bump from the root lockfile into a
+  # single weekly PR instead of one PR per package.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
     groups:
-      production:
-        dependency-type: production
-        update-types: [minor, patch]
-      development:
-        dependency-type: development
-        update-types: [minor, patch]
-    open-pull-requests-limit: 10
+      npm:
+        patterns: ["*"]
 
   # GitHub Actions
   - package-ecosystem: github-actions
