@@ -277,7 +277,7 @@ def test_v2_batch_data_lineage_present(tmp_path):
             assert "symbol" in lineage or "data_source" in lineage
 
 
-def test_v2_no_production_write():
+def test_v2_no_production_write(tmp_path):
     """Batch script must never trigger production write paths."""
     import subprocess
     result = subprocess.run(
@@ -289,6 +289,7 @@ def test_v2_no_production_write():
             "--as-of-date", "2026-05-01",
             "--min-rows", "300",
             "--permutations", "10",
+            "--output-dir", str(tmp_path),
         ],
         capture_output=True,
         text=True,

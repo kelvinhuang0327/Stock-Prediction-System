@@ -9,6 +9,7 @@ import {
   type ActiveScoringSnapshot,
 } from '../ActiveScoringSnapshotBuilder';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 type SnapshotSeed = Pick<
@@ -177,7 +178,10 @@ describe('P28C PART E — 9-case before/after generation', () => {
         : 'P28C_RENDERER_ONLY_REPAIR_PARTIAL',
       cases: results,
     };
-    const outPath = path.join(process.cwd(), 'outputs', 'online_validation', 'p28c_renderer_only_repair_9case_before_after.json');
+    // Regenerate the tracked artifact only on purpose (VALIDATION_ARTIFACT_DIR=outputs/online_validation);
+    // a normal test run writes to a temp dir so it never changes tracked files.
+    const outDir = process.env.VALIDATION_ARTIFACT_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'p28c-'));
+    const outPath = path.join(outDir, 'p28c_renderer_only_repair_9case_before_after.json');
     fs.writeFileSync(outPath, JSON.stringify(summary, null, 2));
   });
 
