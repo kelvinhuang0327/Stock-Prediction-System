@@ -149,6 +149,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     needs: [build]
+    env:
+      # PRs run chromium only for fast feedback; pushes (main/develop) run every browser.
+      PW_BROWSERS: ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium firefox webkit' }}
     steps:
       - uses: actions/checkout@v7
       
@@ -165,13 +168,13 @@ jobs:
         run: scripts/ci/build-test-db.sh prisma/dev.test.db
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps $PW_BROWSERS
       
       - name: Build application
         run: npm run build
       
       - name: Run Playwright tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- $(printf -- '--project=%s ' $PW_BROWSERS)
         env:
           DATABASE_URL: file:./prisma/dev.test.db
       
