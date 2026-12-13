@@ -2,7 +2,7 @@
 set -e
 cd /Users/kelvin/Kelvin-WorkSpace/Stock-Prediction-System
 
-git add \
+git add -f \
   src/lib/onlineValidation/P19ActiveScoringPitReplayUtils.ts \
   src/lib/onlineValidation/__tests__/p19active_scoring_pit_replay_utils.test.ts \
   scripts/generate-p19-active-scoring-pit-replay-corpus.js \

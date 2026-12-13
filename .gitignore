@@ -81,3 +81,7 @@ data/manual/
 /*_output*.txt
 /*_report.json
 /*_table.json
+
+# generated research/validation artifacts; files already tracked (read by code,
+# tests or scripts) stay tracked. Commit a new one deliberately with `git add -f`.
+outputs/

@@ -24,7 +24,7 @@ const files = [
 ];
 
 files.forEach(f => {
-  execSync(`git add "${f}"`, { stdio: 'inherit' });
+  execSync(`git add ${f.startsWith('outputs/') ? '-f ' : ''}"${f}"`, { stdio: 'inherit' });
 });
 
 console.log(execSync('git status --short').toString());

@@ -22,15 +22,37 @@ describe('autoCommit', () => {
     expect(res.reason).toBe('gate_verdict_not_pass');
   });
 
-  it('returns no_committable_files when only artifact files changed', () => {
+  it.each([
+    ['runtime/logs/x.log'],
+    ['node_modules/pkg/index.js'],
+    ['outputs/online_validation/report.json'],
+    ['coverage/lcov.info'],
+  ])('returns no_committable_files when only artifact file %s changed', (file) => {
     const input = { taskId: 2, slug: 'task-2', dayKey: '20260101', plannerProvider: 'codex', workerProvider: 'codex' };
-    const verification = { gate_verdict: 'PASS', changed_files: ['runtime/logs/x.log', 'node_modules/pkg/index.js'] };
+    const verification = { gate_verdict: 'PASS', changed_files: [file] };
     const res = attemptAutoCommit(
       input as unknown as Parameters<typeof attemptAutoCommit>[0],
       verification as unknown as Parameters<typeof attemptAutoCommit>[1]
     );
     expect(res.committed).toBe(false);
     expect(res.reason).toBe('no_committable_files');
+    expect(mockSpawnSync).not.toHaveBeenCalled();
+  });
+
+  it('stages only non-artifact files when a task also wrote outputs/', () => {
+    mockSpawnSync.mockImplementation((_cmd: string, args: string[]) => {
+      if (args.includes('diff') && args.includes('--cached')) return { status: 0, stdout: 'src/foo.ts', stderr: '' };
+      if (args.includes('rev-parse')) return { status: 0, stdout: 'def456', stderr: '' };
+      return { status: 0, stdout: '', stderr: '' };
+    });
+    const input = { taskId: 4, slug: 'mixed', dayKey: '20260101', plannerProvider: 'codex', workerProvider: 'codex' };
+    const verification = { gate_verdict: 'PASS', changed_files: ['src/foo.ts', 'outputs/online_validation/x.json'] };
+    const res = attemptAutoCommit(
+      input as unknown as Parameters<typeof attemptAutoCommit>[0],
+      verification as unknown as Parameters<typeof attemptAutoCommit>[1]
+    );
+    expect(mockSpawnSync.mock.calls.find((c) => c[1][0] === 'add')?.[1]).toEqual(['add', '--', 'src/foo.ts']);
+    expect(res.committedFiles).toEqual(['src/foo.ts']);
   });
 
   it('commits files when git commands succeed', () => {

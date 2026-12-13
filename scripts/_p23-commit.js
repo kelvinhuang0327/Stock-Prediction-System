@@ -28,7 +28,7 @@ const FILES = [
 ];
 
 for (const f of FILES) {
-  run(`git add "${f}"`);
+  run(`git add ${f.startsWith('outputs/') ? '-f ' : ''}"${f}"`);
 }
 
 const MSG = `P23-HARDRESET: Production migration implementation review

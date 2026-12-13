@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { WORKSPACE_ROOT } from './common';
 import type { TaskRecord, TaskResult } from './types';
 
-// Runtime / build artifacts — never committed
+// Runtime / build / generated artifacts — never committed. outputs/ is
+// git-ignored, so staging a path there would make `git add` fail.
 const ARTIFACT_PREFIXES = [
   'runtime/',
+  'outputs/',
   'node_modules/',
   '.next/',
   'coverage/',

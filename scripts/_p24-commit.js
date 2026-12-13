@@ -29,7 +29,7 @@ const files = [
 ];
 
 for (const f of files) {
-  execSync(`git add "${f}"`, { stdio: 'inherit' });
+  execSync(`git add ${f.startsWith('outputs/') ? '-f ' : ''}"${f}"`, { stdio: 'inherit' });
 }
 
 const msg = `P24-HARDRESET: MonthlyRevenue production migration execution gate
