@@ -2,7 +2,7 @@
 set -e
 cd "$(dirname "$0")/.."
 
-git add \
+git add -f \
   src/lib/onlineValidation/P20PitImpactComparisonUtils.ts \
   "src/lib/onlineValidation/__tests__/p20pit_impact_comparison_utils.test.ts" \
   scripts/run-p20-preflight.js \

@@ -2,7 +2,7 @@
 set -e
 cd /Users/kelvin/Kelvin-WorkSpace/Stock-Prediction-System
 
-git add \
+git add -f \
   src/lib/onlineValidation/MonthlyRevenueAvailability.ts \
   src/lib/onlineValidation/__tests__/p17monthly_revenue_availability.test.ts \
   src/lib/analysis/RuleBasedStockAnalyzer.ts \
