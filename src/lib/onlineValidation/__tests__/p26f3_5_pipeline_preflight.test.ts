@@ -17,6 +17,7 @@ import * as crypto from 'crypto';
 const ROOT = path.resolve(__dirname, '../../../../');
 const SYNTHETIC_DIR = path.join(ROOT, 'data/manual/monthly-revenue/p26f3_5_synthetic_fixture');
 const CORPUS_OUT = path.join(ROOT, 'outputs/online_validation');
+const FIXTURE_OUT = path.join(ROOT, 'tests/fixtures/online_validation');
 const DROPZONE = path.join(ROOT, 'data/manual/monthly-revenue/p26f3-2-dropzone');
 
 const TARGET_SYMBOLS = ['0055','00712','00738U','00830','00891','00903','1210','1308','1314','1319','1326','1402','1434','1513','1536','1560','1598','1605','1710','1717','1802','2317','2330','2454','6415'];
@@ -170,7 +171,7 @@ describe('P26F3-5: Synthetic Fixture', () => {
 // PART C: Pipeline Pre-flight Output Validation
 // ============================================================
 describe('P26F3-5: Pipeline Pre-flight Summary', () => {
-  const summaryPath = path.join(CORPUS_OUT, 'p26f3_5_pipeline_preflight_summary.json');
+  const summaryPath = path.join(FIXTURE_OUT, 'p26f3_5_pipeline_preflight_summary.json');
 
   it('p26f3_5_pipeline_preflight_summary.json exists', () => {
     expect(fs.existsSync(summaryPath)).toBe(true);
@@ -238,7 +239,7 @@ describe('P26F3-5: Pipeline Pre-flight Summary', () => {
 // PART F: Drop-zone Empty Path
 // ============================================================
 describe('P26F3-5: Drop-zone Conditional Scan — Empty Drop-zone', () => {
-  const scanPath = path.join(CORPUS_OUT, 'p26f3_5_dropzone_scan_result.json');
+  const scanPath = path.join(FIXTURE_OUT, 'p26f3_5_dropzone_scan_result.json');
 
   it('p26f3_5_dropzone_scan_result.json exists', () => {
     expect(fs.existsSync(scanPath)).toBe(true);
@@ -341,7 +342,7 @@ describe('P26F3-5: Pipeline rejects malformed input', () => {
 // ============================================================
 describe('P26F3-5: Approval Token', () => {
   it('scan result requires explicit import approval token', () => {
-    const scanPath = path.join(CORPUS_OUT, 'p26f3_5_dropzone_scan_result.json');
+    const scanPath = path.join(FIXTURE_OUT, 'p26f3_5_dropzone_scan_result.json');
     const result = JSON.parse(fs.readFileSync(scanPath, 'utf8'));
     expect(result.requiresExplicitImportApprovalToken).toBe(true);
     expect(result.importAllowed).toBe(false);
@@ -350,7 +351,7 @@ describe('P26F3-5: Approval Token', () => {
 
   it('import is not performed without token (current round has no token)', () => {
     // P26F3-5 does not provide the approval token — no DB write occurred
-    const scanPath = path.join(CORPUS_OUT, 'p26f3_5_dropzone_scan_result.json');
+    const scanPath = path.join(FIXTURE_OUT, 'p26f3_5_dropzone_scan_result.json');
     const result = JSON.parse(fs.readFileSync(scanPath, 'utf8'));
     expect(result.dbWritePerformed).toBe(false);
   });
@@ -388,11 +389,11 @@ describe('P26F3-5: Scoring Formula Invariance', () => {
 // ============================================================
 describe('P26F3-5: Forbidden Claims Scan', () => {
   const filesToScan = [
-    path.join(CORPUS_OUT, 'p26f3_5_pipeline_preflight_summary.json'),
-    path.join(CORPUS_OUT, 'p26f3_5_pipeline_preflight_summary.md'),
-    path.join(CORPUS_OUT, 'p26f3_5_dropzone_scan_result.json'),
-    path.join(CORPUS_OUT, 'p26f3_5_dropzone_scan_result.md'),
-    path.join(CORPUS_OUT, 'p26f3_5_operator_handoff_packet_summary.json'),
+    path.join(FIXTURE_OUT, 'p26f3_5_pipeline_preflight_summary.json'),
+    path.join(FIXTURE_OUT, 'p26f3_5_pipeline_preflight_summary.md'),
+    path.join(FIXTURE_OUT, 'p26f3_5_dropzone_scan_result.json'),
+    path.join(FIXTURE_OUT, 'p26f3_5_dropzone_scan_result.md'),
+    path.join(FIXTURE_OUT, 'p26f3_5_operator_handoff_packet_summary.json'),
     path.join(ROOT, 'docs/manual-data/monthly-revenue/P26F3_5_OPERATOR_HANDOFF_PACKET.md'),
     path.join(ROOT, 'scripts/run-p26f3-5-pipeline-preflight.js'),
     path.join(ROOT, 'scripts/run-p26f3-5-dropzone-conditional-scan.js'),

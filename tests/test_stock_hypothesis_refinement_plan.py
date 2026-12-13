@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PLAN_JSON = REPO_ROOT / "outputs" / "stock_diagnostics" / "hypothesis_refinement_plan.json"
-PLAN_MD = REPO_ROOT / "outputs" / "stock_diagnostics" / "hypothesis_refinement_plan.md"
+PLAN_JSON = REPO_ROOT / "tests" / "fixtures" / "stock_diagnostics" / "hypothesis_refinement_plan.json"
+PLAN_MD = REPO_ROOT / "tests" / "fixtures" / "stock_diagnostics" / "hypothesis_refinement_plan.md"
 V3_REGISTRY = REPO_ROOT / "research" / "stock_hypothesis_registry_v3_candidates.json"
 REGISTRY_V1 = REPO_ROOT / "research" / "stock_hypothesis_registry.json"
 REGISTRY_V2 = REPO_ROOT / "research" / "stock_hypothesis_registry_v2.json"

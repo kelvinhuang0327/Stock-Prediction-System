@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 V3_REGISTRY_PATH = ROOT / "research" / "stock_hypothesis_registry_v3_candidates.json"
-OUTPUT_BASE = ROOT / "outputs" / "stock_validation_expanded"
+OUTPUT_BASE = ROOT / "tests" / "fixtures" / "stock_validation_expanded"
 DATE_STR = "20260501"
 OUT_DIR = OUTPUT_BASE / DATE_STR
 

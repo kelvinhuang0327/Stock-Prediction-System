@@ -17,27 +17,27 @@ const ROOT = path.resolve(__dirname, "../../../../");
 // Artifact paths
 const PREFLIGHT = path.join(
   ROOT,
-  "outputs/online_validation/p28b_reason_template_coverage_preflight.json"
+  "tests/fixtures/online_validation/p28b_reason_template_coverage_preflight.json"
 );
 const P28A_RECAP = path.join(
   ROOT,
-  "outputs/online_validation/p28b_p28a_findings_recap.json"
+  "tests/fixtures/online_validation/p28b_p28a_findings_recap.json"
 );
 const PATH_TRACE = path.join(
   ROOT,
-  "outputs/online_validation/p28b_reason_renderer_path_trace.json"
+  "tests/fixtures/online_validation/p28b_reason_renderer_path_trace.json"
 );
 const GAP_MATRIX = path.join(
   ROOT,
-  "outputs/online_validation/p28b_reason_template_coverage_gap_matrix.json"
+  "tests/fixtures/online_validation/p28b_reason_template_coverage_gap_matrix.json"
 );
 const REPAIR_SPEC = path.join(
   ROOT,
-  "outputs/online_validation/p28b_reason_template_repair_spec.json"
+  "tests/fixtures/online_validation/p28b_reason_template_repair_spec.json"
 );
 const FIXTURE_PLAN = path.join(
   ROOT,
-  "outputs/online_validation/p28b_reason_template_fixture_plan.json"
+  "tests/fixtures/online_validation/p28b_reason_template_fixture_plan.json"
 );
 
 // Forbidden claims regex — must not appear in any rendered reason text

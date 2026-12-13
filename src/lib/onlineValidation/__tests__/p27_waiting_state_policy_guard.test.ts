@@ -11,19 +11,19 @@ import * as path from "path";
 const ROOT = path.resolve(__dirname, "../../../../");
 const FREEZE_MARKER = path.join(
   ROOT,
-  "outputs/online_validation/p26f4_waiting_state_freeze_marker.json"
+  "tests/fixtures/online_validation/p26f4_waiting_state_freeze_marker.json"
 );
 const PHASE_INDEX = path.join(
   ROOT,
-  "outputs/online_validation/PHASE_INDEX.md"
+  "tests/fixtures/online_validation/PHASE_INDEX.md"
 );
 const NEXT_PROMPT = path.join(
   ROOT,
-  "outputs/online_validation/p26_next_prompt_source_arrival_only.md"
+  "tests/fixtures/online_validation/p26_next_prompt_source_arrival_only.md"
 );
 const PHASE_REGISTRY = path.join(
   ROOT,
-  "outputs/online_validation/p26_phase_chain_registry.json"
+  "tests/fixtures/online_validation/p26_phase_chain_registry.json"
 );
 const WAITING_POLICY = path.join(
   ROOT,
@@ -31,7 +31,7 @@ const WAITING_POLICY = path.join(
 );
 const GOVERNANCE_NEXT_ACTIONS = path.join(
   ROOT,
-  "outputs/online_validation/p26_governance_next_actions.md"
+  "tests/fixtures/online_validation/p26_governance_next_actions.md"
 );
 
 describe("P27 Waiting-State Policy Guard", () => {

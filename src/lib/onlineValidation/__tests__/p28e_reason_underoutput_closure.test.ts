@@ -19,7 +19,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const OV = path.resolve(__dirname, '../../../../outputs/online_validation');
+const OV = path.resolve(__dirname, '../../../../tests/fixtures/online_validation');
 
 function loadJson(filename: string): unknown {
     const fp = path.join(OV, filename);

@@ -27,7 +27,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-DIAG_DIR = ROOT / "outputs" / "stock_diagnostics"
+DIAG_DIR = ROOT / "tests" / "fixtures" / "stock_diagnostics"
 COVERAGE_JSON = DIAG_DIR / "signal_coverage_audit.json"
 CONDITION_JSON = DIAG_DIR / "condition_attribution.json"
 RECO_MD = DIAG_DIR / "universe_expansion_recommendations.md"
