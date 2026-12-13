@@ -30,8 +30,14 @@ jobs:
       - name: Run ESLint
         run: npx eslint src tests --ext .js,.jsx,.ts,.tsx
 
-  test-node:
+  # Jest is split across two parallel runners; `test-node` below merges their
+  # coverage and applies jest.config.js's coverageThreshold to the whole suite.
+  test-node-shard:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       
@@ -77,21 +83,93 @@ jobs:
         env:
           DATABASE_URL: file:./prisma/dev.test.db
       
-      - name: Run Jest tests
-        run: npm run test:coverage -- --runInBand
+      # A shard only sees part of the suite, so its own coverage is partial:
+      # the threshold is checked on the merged coverage in `test-node`.
+      - name: Run Jest tests (shard ${{ matrix.shard }}/2)
+        run: |
+          npm run test:coverage -- --runInBand --shard=${{ matrix.shard }}/2 \
+            --coverageReporters=json --coverageThreshold='{}'
+          node -e "require('./jest.config.js')().then((c) => require('fs').writeFileSync('coverage/threshold.json', JSON.stringify(c.coverageThreshold || {})))"
         env:
           DATABASE_URL: file:./prisma/dev.test.db
-      
-      - name: Upload coverage
+
+      - name: Upload shard coverage
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-report
+          name: coverage-shard-${{ matrix.shard }}
           path: coverage/
 
       - name: Tests must not change the working tree
         run: |
           git status --porcelain
           test -z "$(git status --porcelain)"
+
+  test-node:
+    runs-on: ubuntu-latest
+    needs: [test-node-shard]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download shard coverage
+        uses: actions/download-artifact@v7
+        with:
+          pattern: coverage-shard-*
+          path: shards/
+
+      # Only the istanbul libraries, at the versions package-lock.json pins.
+      - name: Install coverage merge tools
+        run: |
+          pkgs=$(node -e 'const l = require("./package-lock.json").packages; console.log(["istanbul-lib-coverage", "istanbul-lib-report", "istanbul-reports"].map((n) => `${n}@${l[`node_modules/${n}`].version}`).join(" "))')
+          npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/cov" $pkgs
+
+      - name: Merge coverage and check thresholds
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const libCoverage = require('istanbul-lib-coverage');
+          const libReport = require('istanbul-lib-report');
+          const reports = require('istanbul-reports');
+
+          const shards = fs.readdirSync('shards').sort();
+          if (shards.length !== 2) throw new Error(`expected 2 shard coverage artifacts, got ${shards.length}: ${shards}`);
+          const map = libCoverage.createCoverageMap({});
+          for (const shard of shards) {
+            map.merge(JSON.parse(fs.readFileSync(path.join('shards', shard, 'coverage-final.json'), 'utf8')));
+          }
+
+          const context = libReport.createContext({ dir: 'coverage', coverageMap: map });
+          for (const name of ['json', 'lcov', 'text-summary']) reports.create(name).execute(context);
+
+          // Same rule as Jest's global coverageThreshold: a positive number is a minimum
+          // percentage, a negative number is the most uncovered entities allowed.
+          const thresholds = JSON.parse(fs.readFileSync(path.join('shards', shards[0], 'threshold.json'), 'utf8'));
+          const scoped = Object.keys(thresholds).filter((key) => key !== 'global');
+          if (scoped.length) throw new Error(`per-path coverageThreshold keys are not merged here: ${scoped}`);
+          const summary = map.getCoverageSummary();
+          const failures = Object.entries(thresholds.global || {}).flatMap(([metric, min]) => {
+            const { total, covered, pct } = summary[metric];
+            if (min < 0 ? total - covered > -min : pct < min) {
+              return [`"global" coverage threshold for ${metric} (${min < 0 ? `${-min} uncovered` : `${min}%`}) not met: ${pct}% (${covered}/${total})`];
+            }
+            return [];
+          });
+          failures.forEach((line) => console.error(line));
+          if (failures.length) process.exitCode = 1;
+          NODE
+        env:
+          NODE_PATH: ${{ runner.temp }}/cov/node_modules
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
 
   test-python:
     runs-on: ubuntu-latest
