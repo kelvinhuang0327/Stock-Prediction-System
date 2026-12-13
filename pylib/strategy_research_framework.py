@@ -12,7 +12,7 @@ strategy_research_framework.py - 標準化策略研究框架
 7. 防自欺檢查
 
 使用方式:
-    python strategy_research_framework.py [--stock STOCK_ID] [--months MONTHS]
+    python -m pylib.strategy_research_framework [--stock STOCK_ID] [--months MONTHS]
 
 輸出:
     策略驗證報告 (JSON + console)
@@ -105,11 +105,13 @@ class ValidationWarning:
 
 # ─── Data Loading ───
 
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def find_db_path() -> str:
     """Find the SQLite database"""
     candidates = [
-        os.path.join(os.path.dirname(__file__), 'prisma', 'dev.db'),
-        os.path.join(os.path.dirname(__file__), 'dev.db'),
+        os.path.join(_REPO_ROOT, 'prisma', 'dev.db'),
+        os.path.join(_REPO_ROOT, 'dev.db'),
     ]
     for path in candidates:
         if os.path.exists(path):

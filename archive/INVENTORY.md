@@ -45,7 +45,7 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 
 ### Archive Candidates
 
-- Root-level legacy Python prototypes such as `ai_advisor.py`, `asset_doubling.py`, `asset_doubling_hunter.py`, `rolling_backtest_engine.py`, `strategy_research_framework.py`, and related validation scripts
+- Legacy Python prototypes (formerly at the repo root, now in `pylib/`) such as `pylib/ai_advisor.py`, `pylib/asset_doubling.py`, `pylib/asset_doubling_hunter.py`, `pylib/rolling_backtest_engine.py`, `pylib/strategy_research_framework.py`, and related validation scripts
 - Root-level one-off JavaScript utilities such as `check_coverage.js`, `check_sync.js`, `find_gems.js`, and `find_potential.js`
 - Day/phase scaffolding under `scripts/day*-*.ts` and `scripts/day*-*.js`
 - Python modules under `src/analyzers/`, `src/sandbox/`, and `src/validators/`
@@ -62,25 +62,25 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 
 ## P0-COMBINED Detailed Inventory (2026-05-11)
 
-### Root-level Legacy Python Files (15)
+### Legacy Python Files, moved from the repo root to `pylib/` (15)
 
 | File | Status |
 |---|---|
-| `ai_advisor.py` | Archive candidate |
-| `asset_doubling.py` | Archive candidate |
-| `asset_doubling_hunter.py` | Archive candidate |
-| `auto_optimizer.py` | Archive candidate |
-| `doubling_final_report.py` | Archive candidate |
-| `execution_policy.py` | Archive candidate |
-| `major_players.py` | Archive candidate |
-| `rolling_backtest_engine.py` | Archive candidate |
-| `strategy_research_framework.py` | Archive candidate |
-| `super_surge_detector.py` | Archive candidate |
-| `validate_kelly.py` | Archive candidate |
-| `validate_kelly_backtest.py` | Archive candidate |
-| `validate_risk_defense.py` | Archive candidate |
-| `validate_walk_forward.py` | Archive candidate |
-| `verify_hunter.py` | Archive candidate |
+| `pylib/ai_advisor.py` | Archive candidate |
+| `pylib/asset_doubling.py` | Archive candidate |
+| `pylib/asset_doubling_hunter.py` | Archive candidate |
+| `pylib/auto_optimizer.py` | Archive candidate |
+| `pylib/doubling_final_report.py` | Archive candidate |
+| `pylib/execution_policy.py` | Live — spawned by `llmExecutionPolicy.ts` |
+| `pylib/major_players.py` | Archive candidate |
+| `pylib/rolling_backtest_engine.py` | Archive candidate |
+| `pylib/strategy_research_framework.py` | Archive candidate |
+| `pylib/super_surge_detector.py` | Archive candidate |
+| `pylib/validate_kelly.py` | Archive candidate |
+| `pylib/validate_kelly_backtest.py` | Archive candidate |
+| `pylib/validate_risk_defense.py` | Archive candidate |
+| `pylib/validate_walk_forward.py` | Archive candidate |
+| `pylib/verify_hunter.py` | Archive candidate |
 
 ### scripts/day[4-8]-phase* Files (15)
 
@@ -136,6 +136,7 @@ The following surfaces are not archive-safe yet:
 
 - `scripts/ai_agents/single_stock_jury.py` is executed by `src/app/api/strategy/jury/route.ts`
 - `scripts/ai_agents/sync_institutional.py` is referenced by `src/lib/data/DataSourceContract.ts`
-- `scripts/ai_agents/jury_backtest.py` and several root-level Python files still share imports around `rolling_backtest_engine.py`
+- `scripts/ai_agents/jury_backtest.py`, `src/sandbox/StrategySandbox.py` and `pylib/auto_optimizer.py` / `pylib/validate_kelly_backtest.py` still import `pylib/rolling_backtest_engine.py`
+- `pylib/execution_policy.py` is spawned as `python3 -m pylib.execution_policy` by `src/lib/agent-orchestrator/llmExecutionPolicy.ts`
 
 Because of those live references, `scripts/ai_agents/*` is currently a migration target, not an archive target.

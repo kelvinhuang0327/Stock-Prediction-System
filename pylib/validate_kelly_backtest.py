@@ -3,13 +3,10 @@ Kelly vs Fixed Position Sizing Validation
 使用真實回測引擎比較兩種倉位管理策略
 
 執行方式：
-python3 validate_kelly_backtest.py
+python3 -m pylib.validate_kelly_backtest
 """
 
-import sys
-sys.path.append('.')
-
-from rolling_backtest_engine import RollingBacktestEngine, example_breakout_strategy
+from pylib.rolling_backtest_engine import RollingBacktestEngine, example_breakout_strategy
 import json
 
 def run_comparison(start_date='2025-07-01', end_date='2026-01-14'):

@@ -2,7 +2,7 @@
 import pandas as pd
 import numpy as np
 import talib
-from rolling_backtest_engine import RollingBacktestEngine
+from pylib.rolling_backtest_engine import RollingBacktestEngine
 from jury_experts import MethodTheoryExpert, TechnicalPragmatistExpert, ProgramArchitectureExpert
 
 # Initialize Experts

@@ -1,6 +1,6 @@
 import pandas as pd
 import itertools
-from rolling_backtest_engine import RollingBacktestEngine
+from pylib.rolling_backtest_engine import RollingBacktestEngine
 
 def generate_strategy(ma_window, vol_mult, breakout_window):
     """
