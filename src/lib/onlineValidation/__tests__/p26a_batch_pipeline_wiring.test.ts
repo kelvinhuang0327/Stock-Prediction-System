@@ -27,6 +27,7 @@ import {
 
 const ROOT = resolve(__dirname, '../../../../');
 const OUT_DIR = resolve(ROOT, 'outputs/online_validation');
+const FIXTURE_DIR = resolve(ROOT, 'tests/fixtures/online_validation');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ describe('batch wiring: real P3 corpus 9 cases', () => {
 
   beforeAll(() => {
     const raw = readFileSync(
-      resolve(OUT_DIR, 'p26a_batch_pipeline_wiring_9case_real_corpus_validation.json'),
+      resolve(FIXTURE_DIR, 'p26a_batch_pipeline_wiring_9case_real_corpus_validation.json'),
       'utf8'
     );
     validationData = JSON.parse(raw);
@@ -233,7 +234,7 @@ describe('forbidden claims scan', () => {
 
   test('no buy/sell/ROI/alpha/edge claims in validation output', () => {
     const content = readFileSync(
-      resolve(OUT_DIR, 'p26a_batch_pipeline_wiring_9case_real_corpus_validation.json'),
+      resolve(FIXTURE_DIR, 'p26a_batch_pipeline_wiring_9case_real_corpus_validation.json'),
       'utf8'
     );
     for (const pattern of FORBIDDEN_PATTERNS) {

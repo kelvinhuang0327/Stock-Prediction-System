@@ -193,7 +193,7 @@ describe('P26A 9-case audit — forbidden claims scan', () => {
   });
 
   it('p26a_scoring_underoutput_9case_audit.md has no forbidden claims', () => {
-    const hits = scanFile('outputs/online_validation/p26a_scoring_underoutput_9case_audit.md');
+    const hits = scanFile('tests/fixtures/online_validation/p26a_scoring_underoutput_9case_audit.md');
     expect(hits).toHaveLength(0);
   });
 });
@@ -218,22 +218,22 @@ describe('P26A 9-case audit — expected case IDs present', () => {
 // ── Route decision artifact ───────────────────────────────────────────────────
 describe('P26A followup — route decision artifacts', () => {
   it('route_decision.json is valid JSON with routeDecision field', () => {
-    const data = readJson('outputs/online_validation/p26f4_or_p26a_route_decision.json');
+    const data = readJson('tests/fixtures/online_validation/p26f4_or_p26a_route_decision.json');
     expect(data.routeDecision).toBe('P26A_SCORING_UNDEROUTPUT_AUDIT');
   });
 
   it('route_decision.json has candidateSourceFiles = 0', () => {
-    const data = readJson('outputs/online_validation/p26f4_or_p26a_route_decision.json');
+    const data = readJson('tests/fixtures/online_validation/p26f4_or_p26a_route_decision.json');
     expect(data.dropzoneScan.candidateSourceFiles).toBe(0);
   });
 
   it('route_decision.json dbWriteAllowed = false', () => {
-    const data = readJson('outputs/online_validation/p26f4_or_p26a_route_decision.json');
+    const data = readJson('tests/fixtures/online_validation/p26f4_or_p26a_route_decision.json');
     expect(data.dbWriteAllowed).toBe(false);
   });
 
   it('preflight.json preflightPass = true', () => {
-    const data = readJson('outputs/online_validation/p26f4_or_p26a_followup_preflight.json');
+    const data = readJson('tests/fixtures/online_validation/p26f4_or_p26a_followup_preflight.json');
     expect(data.preflightPass).toBe(true);
   });
 });

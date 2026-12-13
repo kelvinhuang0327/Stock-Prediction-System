@@ -286,7 +286,7 @@ describe('P26A 9-case before/after artifacts', () => {
     let beforeAfter: ReturnType<typeof JSON.parse>;
 
     beforeAll(() => {
-        const fp = path.join(ROOT, 'outputs/online_validation/p26a_renderer_fix_9case_before_after.json');
+        const fp = path.join(ROOT, 'tests/fixtures/online_validation/p26a_renderer_fix_9case_before_after.json');
         beforeAfter = JSON.parse(fs.readFileSync(fp, 'utf8'));
     });
 
@@ -358,7 +358,7 @@ describe('P26A renderer fix — forbidden claims in source file', () => {
     });
 
     it('before/after artifact JSON has no forbidden claims', () => {
-        expect(scanFile('outputs/online_validation/p26a_renderer_fix_9case_before_after.json')).toHaveLength(0);
+        expect(scanFile('tests/fixtures/online_validation/p26a_renderer_fix_9case_before_after.json')).toHaveLength(0);
     });
 });
 

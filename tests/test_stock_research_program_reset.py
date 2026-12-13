@@ -6,7 +6,7 @@ import json
 import os
 import pytest
 
-OUT = "outputs/stock_research_program"
+OUT = "tests/fixtures/stock_research_program"
 
 HYPOTHESIS_IDS = ["H001", "H002", "H003", "H004", "H005", "H006",
                   "H007", "H008", "H009", "H010", "H011", "H012"]

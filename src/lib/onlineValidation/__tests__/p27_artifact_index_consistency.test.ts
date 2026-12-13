@@ -7,8 +7,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const OV = path.resolve(__dirname, '../../../../outputs/online_validation');
-const CORPUS_DIR = OV;
+const OV = path.resolve(__dirname, '../../../../tests/fixtures/online_validation');
+const CORPUS_DIR = path.resolve(__dirname, '../../../../outputs/online_validation');
 
 describe('P27 Artifact Index Consistency', () => {
   test('ARTIFACT_INDEX.md exists', () => {

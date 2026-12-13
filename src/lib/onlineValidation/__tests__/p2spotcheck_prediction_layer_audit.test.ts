@@ -39,6 +39,7 @@ import {
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..', '..', '..');
 const OUTPUT_DIR = path.join(PROJECT_ROOT, 'outputs', 'online_validation');
+const FIXTURE_DIR = path.join(PROJECT_ROOT, 'tests', 'fixtures', 'online_validation');
 const FROZEN_CORPUS = path.join(OUTPUT_DIR, 'simulation_snapshot_corpus.jsonl');
 const MANUAL_REVIEW_FILES = [
     'src/lib/onlineValidation/ManualReviewWorkflowBinding.ts',
@@ -427,15 +428,14 @@ describe('ManualReview files unchanged', () => {
 
 describe('P2 corpus artifacts', () => {
     const P2_ARTIFACTS = [
-        'p2spotcheck_preflight_audit.json',
-        'p2spotcheck_corpus_field_inspection.json',
-        'p2spotcheck_prediction_layer_audit.json',
-        'p2spotcheck_walkthrough_cases.json',
+        path.join(FIXTURE_DIR, 'p2spotcheck_preflight_audit.json'),
+        path.join(OUTPUT_DIR, 'p2spotcheck_corpus_field_inspection.json'),
+        path.join(OUTPUT_DIR, 'p2spotcheck_prediction_layer_audit.json'),
+        path.join(FIXTURE_DIR, 'p2spotcheck_walkthrough_cases.json'),
     ];
 
-    for (const artifact of P2_ARTIFACTS) {
-        it(`${artifact} is valid JSON`, () => {
-            const fp = path.join(OUTPUT_DIR, artifact);
+    for (const fp of P2_ARTIFACTS) {
+        it(`${path.basename(fp)} is valid JSON`, () => {
             if (!fs.existsSync(fp)) {
                 // Skip if not generated yet — PART G will verify
                 return;
@@ -446,7 +446,7 @@ describe('P2 corpus artifacts', () => {
     }
 
     it('preflight audit has classification P2_PREFLIGHT_PASS', () => {
-        const fp = path.join(OUTPUT_DIR, 'p2spotcheck_preflight_audit.json');
+        const fp = path.join(FIXTURE_DIR, 'p2spotcheck_preflight_audit.json');
         if (!fs.existsSync(fp)) return;
         const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
         expect(data.classification).toBe('P2_PREFLIGHT_PASS');
@@ -468,7 +468,7 @@ describe('P2 corpus artifacts', () => {
     });
 
     it('walkthrough cases are deterministic and have expected structure', () => {
-        const fp = path.join(OUTPUT_DIR, 'p2spotcheck_walkthrough_cases.json');
+        const fp = path.join(FIXTURE_DIR, 'p2spotcheck_walkthrough_cases.json');
         if (!fs.existsSync(fp)) return;
         const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
         expect(data.samplingStrategy).toContain('deterministic');

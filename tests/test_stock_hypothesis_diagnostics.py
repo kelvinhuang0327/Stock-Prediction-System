@@ -18,7 +18,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "analyze_stock_hypothesis_failures.py"
-OUT_DIR = REPO_ROOT / "outputs" / "stock_diagnostics"
+OUT_DIR = REPO_ROOT / "tests" / "fixtures" / "stock_diagnostics"
 REGISTRY_V1 = REPO_ROOT / "research" / "stock_hypothesis_registry.json"
 REGISTRY_V2 = REPO_ROOT / "research" / "stock_hypothesis_registry_v2.json"
 
