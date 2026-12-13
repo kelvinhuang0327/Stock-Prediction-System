@@ -23,7 +23,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const FIXTURE_DIR = path.join(ROOT, 'outputs', 'online_validation', 'fixture_db');
 const FIXTURE_DB = path.join(FIXTURE_DIR, 'p18_monthly_revenue_fixture.sqlite');
-const MIGRATION_SQL_PATH = path.join(ROOT, 'prisma', 'migrations',
+const MIGRATION_SQL_PATH = path.join(ROOT, 'prisma', 'migrations_legacy',
   '20260512000000_monthly_revenue_release_date_pit_draft', 'migration.sql');
 const OUT_JSON = path.join(ROOT, 'outputs', 'online_validation', 'p18monthly_revenue_fixture_db_migration.json');
 const OUT_MD = path.join(ROOT, 'outputs', 'online_validation', 'p18monthly_revenue_fixture_db_migration.md');

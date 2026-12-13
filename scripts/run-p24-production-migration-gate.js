@@ -98,7 +98,7 @@ try {
     console.warn('DB locked (Next.js server running). Falling back to direct SQLite migration...');
 
     // Read migration SQL
-    const migSqlPath = `prisma/migrations/${migrationId}/migration.sql`;
+    const migSqlPath = `prisma/migrations_legacy/${migrationId}/migration.sql`;
     const migSqlRaw = fs.readFileSync(migSqlPath, 'utf8');
 
     // Extract only ALTER TABLE statements (skip comments and blank lines)

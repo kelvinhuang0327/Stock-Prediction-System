@@ -17,7 +17,7 @@ const { execSync } = require('child_process');
 const REQUIRED_EXECUTION_TOKEN = 'P23_APPROVE_PRODUCTION_MIGRATION_EXECUTION_ONLY';
 const OUT_DIR = 'outputs/online_validation';
 const DB_FILE = 'prisma/dev.db';
-const ROLLBACK_SQL_PATH = 'prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql';
+const ROLLBACK_SQL_PATH = 'prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql';
 
 function readJson(f) { return JSON.parse(fs.readFileSync(f, 'utf8')); }
 

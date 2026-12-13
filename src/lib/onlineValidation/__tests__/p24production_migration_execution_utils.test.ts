@@ -97,7 +97,7 @@ describe('validateProductionTargetConfig', () => {
   const VALID_CONFIG = {
     dbFile: 'prisma/dev.db',
     backupDir: 'prisma',
-    migrationSqlPath: 'prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
+    migrationSqlPath: 'prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
     dbProvider: 'sqlite' as const,
   };
 
@@ -248,7 +248,7 @@ describe('validateBackupArtifact', () => {
 describe('buildMigrationExecutionPlan', () => {
   const VALID_INPUTS = {
     dbFile: 'prisma/dev.db',
-    migrationSqlPath: 'prisma/migrations/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
+    migrationSqlPath: 'prisma/migrations_legacy/20260512000000_monthly_revenue_release_date_pit_draft/migration.sql',
     backupStatus: 'PASS',
   };
 
