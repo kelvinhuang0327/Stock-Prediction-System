@@ -36,11 +36,11 @@ const BASELINE_SCORING = {
 };
 
 const FROZEN_CORPUS = [
-  { file: 'outputs/online_validation/simulation_snapshot_corpus.jsonl', expected: 60 },
-  { file: 'outputs/online_validation/p0hardreset_historical_replay_corpus.jsonl', expected: 4500 },
-  { file: 'outputs/online_validation/p1baseline_historical_replay_corpus.jsonl', expected: 9900 },
-  { file: 'outputs/online_validation/p3active_scoring_historical_replay_corpus.jsonl', expected: 4500 },
-  { file: 'outputs/online_validation/p19active_scoring_pit_replay_corpus.jsonl', expected: 4500 },
+  { file: 'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl', expected: 60 },
+  { file: 'tests/fixtures/online_validation/p0hardreset_historical_replay_corpus.jsonl', expected: 4500 },
+  { file: 'tests/fixtures/online_validation/p1baseline_historical_replay_corpus.jsonl', expected: 9900 },
+  { file: 'tests/fixtures/online_validation/p3active_scoring_historical_replay_corpus.jsonl', expected: 4500 },
+  { file: 'tests/fixtures/online_validation/p19active_scoring_pit_replay_corpus.jsonl', expected: 4500 },
 ];
 
 const FORBIDDEN_PATTERN = /\b(ROI|win-rate|win rate|profit|outperform|beat the market|guaranteed|investment recommendation)\b/i;
@@ -51,7 +51,7 @@ describe('P26A 9-case audit JSON structure', () => {
   let data: ReturnType<typeof readJson>;
 
   beforeAll(() => {
-    data = readJson('outputs/online_validation/p26a_scoring_underoutput_9case_audit.json');
+    data = readJson('tests/fixtures/online_validation/p26a_scoring_underoutput_9case_audit.json');
   });
 
   it('JSON is parseable and has auditId field', () => {
@@ -156,7 +156,7 @@ describe('P26A 9-case audit — read-only safety', () => {
   });
 
   it('audit JSON does not contain dbWritePerformed = true', () => {
-    const data = readJson('outputs/online_validation/p26a_scoring_underoutput_9case_audit.json');
+    const data = readJson('tests/fixtures/online_validation/p26a_scoring_underoutput_9case_audit.json');
     expect(data.dbWritePerformed).not.toBe(true);
   });
 });
@@ -188,7 +188,7 @@ describe('P26A 9-case audit — forbidden claims scan', () => {
   }
 
   it('p26a_scoring_underoutput_9case_audit.json has no forbidden claims', () => {
-    const hits = scanFile('outputs/online_validation/p26a_scoring_underoutput_9case_audit.json');
+    const hits = scanFile('tests/fixtures/online_validation/p26a_scoring_underoutput_9case_audit.json');
     expect(hits).toHaveLength(0);
   });
 
@@ -207,7 +207,7 @@ describe('P26A 9-case audit — expected case IDs present', () => {
   ];
 
   it('all 9 expected case IDs are present in audit', () => {
-    const data = readJson('outputs/online_validation/p26a_scoring_underoutput_9case_audit.json');
+    const data = readJson('tests/fixtures/online_validation/p26a_scoring_underoutput_9case_audit.json');
     const foundIds = data.cases.map((c: { caseId: string }) => c.caseId);
     for (const id of EXPECTED_CASE_IDS) {
       expect(foundIds).toContain(id);

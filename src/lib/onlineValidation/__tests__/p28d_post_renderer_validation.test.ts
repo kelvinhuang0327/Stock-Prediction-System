@@ -378,7 +378,7 @@ describe('P28D PART C: 9-case integrated review validation', () => {
 // ─── PART D: P3 / P19 corpus regression sweep ────────────────────────────────
 
 describe('P28D PART D: P3/P19 corpus regression sweep', () => {
-  const CORPUS_DIR = path.join(process.cwd(), 'outputs', 'online_validation');
+  const CORPUS_DIR = path.join(process.cwd(), 'tests', 'fixtures', 'online_validation');
   // Regenerate tracked artifacts only on purpose (VALIDATION_ARTIFACT_DIR=outputs/online_validation).
   const ARTIFACT_DIR = process.env.VALIDATION_ARTIFACT_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'p28d-'));
 

@@ -101,7 +101,7 @@ export interface RealOhlcvValidationProtocolResult {
   evidenceStatus: "DIAGNOSTIC_ONLY";
   promotionEligibility: "BLOCKED_DATA_QUALITY";
   inputSha256: string;
-  inputPath: "outputs/retraining/p194_twstock_ohlcv_export.csv";
+  inputPath: "research/retraining/p194_twstock_ohlcv_export.csv";
   rowCount: number;
   featureRowCount: number;
   dataDateRange: { start: string; end: string };
@@ -523,7 +523,7 @@ export function runRealOhlcvValidationProtocol(
     evidenceStatus: "DIAGNOSTIC_ONLY",
     promotionEligibility: "BLOCKED_DATA_QUALITY",
     inputSha256,
-    inputPath: "outputs/retraining/p194_twstock_ohlcv_export.csv",
+    inputPath: "research/retraining/p194_twstock_ohlcv_export.csv",
     rowCount: rows.length,
     featureRowCount: featureRows.length,
     dataDateRange: {

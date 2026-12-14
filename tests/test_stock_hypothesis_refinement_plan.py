@@ -487,7 +487,7 @@ class TestNoProductionSideEffects:
 
     def test_no_batch_validation_output_from_p310(self):
         """P3-10 must not trigger a new batch validation run."""
-        batch_dir = REPO_ROOT / "outputs" / "stock_validation_real_batch"
+        batch_dir = REPO_ROOT / "tests" / "fixtures" / "stock_validation_real_batch"
         dates = sorted(d.name for d in batch_dir.iterdir() if d.is_dir() and d.name.isdigit())
         # Only the existing 20260501 batch should exist; no new date from P3-10
         assert "20260505" not in dates, (

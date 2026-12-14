@@ -60,7 +60,7 @@ function snapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLabSnap
     artifactSetStatus: "complete",
     dataExport: {
       status: "present",
-      path: "outputs/retraining/p194_twstock_ohlcv_export.csv",
+      path: "research/retraining/p194_twstock_ohlcv_export.csv",
       manifestAvailable: true,
       sha256: "abc123",
       rowCount: 100,
@@ -74,8 +74,8 @@ function snapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLabSnap
     },
     refit: {
       status: "present",
-      path: "outputs/retraining/p193_real_ohlcv_metrics.json",
-      reportPath: "outputs/retraining/p193_real_ohlcv_refit_report.json",
+      path: "research/retraining/p193_real_ohlcv_metrics.json",
+      reportPath: "research/retraining/p193_real_ohlcv_refit_report.json",
       mtime: "2026-07-01T00:00:00.000Z",
       runId: "fixture-run",
       finalClassification: "research_only",
@@ -103,7 +103,7 @@ function snapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLabSnap
     },
     predictions: {
       status: "present",
-      path: "outputs/retraining/p193_latest_predictions.json",
+      path: "research/retraining/p193_latest_predictions.json",
       mtime: "2026-07-01T00:00:00.000Z",
       runId: "fixture-run",
       dataEndDate: "2026-06-30",
@@ -130,14 +130,14 @@ function snapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLabSnap
     symbolReliability,
     runHistory: {
       status: "missing",
-      path: "outputs/retraining/strategy_lab_run_history.json",
+      path: "research/retraining/strategy_lab_run_history.json",
       mtime: null,
       totalRuns: 0,
       entries: [],
     },
     protocolComparison: {
       status: "missing",
-      path: "outputs/retraining/p195_protocol_comparison_metrics.json",
+      path: "research/retraining/p195_protocol_comparison_metrics.json",
       mtime: null,
       finalClassification: null,
       decision: "missing",

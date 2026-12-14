@@ -123,7 +123,7 @@ export interface RefitCheckResult {
   reproductionStatus: "PASS";
   promotionEligibility: "BLOCKED_DATA_QUALITY";
   inputSha256: string;
-  inputPath: "outputs/retraining/p194_twstock_ohlcv_export.csv";
+  inputPath: "research/retraining/p194_twstock_ohlcv_export.csv";
   rowCount: number;
   dataDateRange: { start: string; end: string };
   trainRows: number;
@@ -708,7 +708,7 @@ export function runReproducibleRefitCheck(
     reproductionStatus: "PASS",
     promotionEligibility: "BLOCKED_DATA_QUALITY",
     inputSha256,
-    inputPath: "outputs/retraining/p194_twstock_ohlcv_export.csv",
+    inputPath: "research/retraining/p194_twstock_ohlcv_export.csv",
     rowCount: rows.length,
     dataDateRange: { start: dates[0], end: dates[dates.length - 1] },
     trainRows: split.train.length,

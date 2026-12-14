@@ -6,7 +6,7 @@ import path from "node:path";
 import { runRealOhlcvValidationProtocol } from "../src/lib/research/RealOhlcvValidationProtocol";
 
 const ROOT = process.cwd();
-const INPUT_PATH = path.join(ROOT, "outputs/retraining/p194_twstock_ohlcv_export.csv");
+const INPUT_PATH = path.join(ROOT, "research/retraining/p194_twstock_ohlcv_export.csv");
 
 async function walkFiles(directory: string): Promise<string[]> {
   let entries: Dirent[];
@@ -32,7 +32,7 @@ async function walkFiles(directory: string): Promise<string[]> {
 
 async function protectedFilePaths(): Promise<string[]> {
   const recursiveRoots = [
-    "outputs/retraining",
+    "research/retraining",
     "outputs/online_validation/fixture_db",
     "runtime",
     ".ai",

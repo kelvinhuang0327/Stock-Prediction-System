@@ -38,9 +38,8 @@ import {
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..', '..', '..');
-const OUTPUT_DIR = path.join(PROJECT_ROOT, 'outputs', 'online_validation');
 const FIXTURE_DIR = path.join(PROJECT_ROOT, 'tests', 'fixtures', 'online_validation');
-const FROZEN_CORPUS = path.join(OUTPUT_DIR, 'simulation_snapshot_corpus.jsonl');
+const FROZEN_CORPUS = path.join(FIXTURE_DIR, 'simulation_snapshot_corpus.jsonl');
 const MANUAL_REVIEW_FILES = [
     'src/lib/onlineValidation/ManualReviewWorkflowBinding.ts',
     'src/lib/onlineValidation/ManualReviewActionSchema.ts',
@@ -429,8 +428,8 @@ describe('ManualReview files unchanged', () => {
 describe('P2 corpus artifacts', () => {
     const P2_ARTIFACTS = [
         path.join(FIXTURE_DIR, 'p2spotcheck_preflight_audit.json'),
-        path.join(OUTPUT_DIR, 'p2spotcheck_corpus_field_inspection.json'),
-        path.join(OUTPUT_DIR, 'p2spotcheck_prediction_layer_audit.json'),
+        path.join(FIXTURE_DIR, 'p2spotcheck_corpus_field_inspection.json'),
+        path.join(FIXTURE_DIR, 'p2spotcheck_prediction_layer_audit.json'),
         path.join(FIXTURE_DIR, 'p2spotcheck_walkthrough_cases.json'),
     ];
 
@@ -453,14 +452,14 @@ describe('P2 corpus artifacts', () => {
     });
 
     it('field inspection has expected classification', () => {
-        const fp = path.join(OUTPUT_DIR, 'p2spotcheck_corpus_field_inspection.json');
+        const fp = path.join(FIXTURE_DIR, 'p2spotcheck_corpus_field_inspection.json');
         if (!fs.existsSync(fp)) return;
         const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
         expect(['P2_SPOTCHECK_FULL_AUDIT', 'P2_SPOTCHECK_LIMITED_BY_MISSING_SCORE_FIELDS']).toContain(data.classification);
     });
 
     it('prediction layer audit has observabilityNote', () => {
-        const fp = path.join(OUTPUT_DIR, 'p2spotcheck_prediction_layer_audit.json');
+        const fp = path.join(FIXTURE_DIR, 'p2spotcheck_prediction_layer_audit.json');
         if (!fs.existsSync(fp)) return;
         const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
         expect(typeof data.observabilityNote).toBe('string');

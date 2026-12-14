@@ -7,7 +7,7 @@ import {
   type StrategyLabResolvedPrediction,
 } from "@/lib/research/strategyLabArtifacts";
 
-const RETRAINING_DIR = path.join(process.cwd(), "outputs", "retraining");
+const RETRAINING_DIR = path.join(process.cwd(), "research", "retraining");
 const LATEST_PREDICTIONS_PATH = path.join(RETRAINING_DIR, "p193_latest_predictions.json");
 const CSV_PATH = path.join(RETRAINING_DIR, "p194_twstock_ohlcv_export.csv");
 const METRICS_PATH = path.join(RETRAINING_DIR, "p193_real_ohlcv_metrics.json");

@@ -82,6 +82,7 @@ data/manual/
 /*_report.json
 /*_table.json
 
-# generated research/validation artifacts; files already tracked (read by code,
-# tests or scripts) stay tracked. Commit a new one deliberately with `git add -f`.
+# generated research/validation artifacts; nothing under it is committed
+# (tests/test_generated_dirs_untracked.py). Test inputs go to tests/fixtures/,
+# committed research data to research/.
 outputs/

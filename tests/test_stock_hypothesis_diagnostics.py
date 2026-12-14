@@ -19,6 +19,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "analyze_stock_hypothesis_failures.py"
 OUT_DIR = REPO_ROOT / "tests" / "fixtures" / "stock_diagnostics"
+BATCH_DIR = REPO_ROOT / "tests" / "fixtures" / "stock_validation_real_batch"
 REGISTRY_V1 = REPO_ROOT / "research" / "stock_hypothesis_registry.json"
 REGISTRY_V2 = REPO_ROOT / "research" / "stock_hypothesis_registry_v2.json"
 
@@ -57,7 +58,7 @@ def diagnostics_output_dir(tmp_path_factory):
 def run_diagnostics(diagnostics_output_dir):
     """Run the diagnostics script once for the module."""
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--output-dir", str(diagnostics_output_dir)],
+        [sys.executable, str(SCRIPT), "--batch-dir", str(BATCH_DIR), "--output-dir", str(diagnostics_output_dir)],
         capture_output=True,
         text=True,
         cwd=str(REPO_ROOT),
@@ -354,7 +355,7 @@ class TestNoProductionWrites:
         assert OUT_DIR.exists()
         # Ensure no writes to production paths
         prod_paths = [
-            REPO_ROOT / "outputs" / "stock_validation_real_batch",
+            BATCH_DIR,
             REPO_ROOT / "research",
         ]
         # These should not have been modified by the script (they pre-exist)

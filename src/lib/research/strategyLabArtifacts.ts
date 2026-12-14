@@ -15,7 +15,7 @@ import {
   type StrategyLabSymbolReliability,
 } from "@/lib/research/StrategyLabSymbolReliabilityEngine";
 
-const RETRAINING_DIR = path.join(process.cwd(), "outputs", "retraining");
+const RETRAINING_DIR = path.join(process.cwd(), "research", "retraining");
 const CSV_PATH = path.join(RETRAINING_DIR, "p194_twstock_ohlcv_export.csv");
 const P194_MANIFEST_PATH = path.join(RETRAINING_DIR, "p194_twstock_ohlcv_export_manifest.json");
 const P193_METRICS_PATH = path.join(RETRAINING_DIR, "p193_real_ohlcv_metrics.json");
