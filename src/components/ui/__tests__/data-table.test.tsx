@@ -128,6 +128,28 @@ describe('DataTable', () => {
     expect(document.body.textContent).toContain('共 11 筆，第 1/1 頁');
   });
 
+  it.each([
+    {
+      change: 'a search that still spans pages',
+      act: () => fireEvent.change(screen.getByPlaceholderText('搜尋...'), { target: { value: 'Stock' } }),
+      expected: '共 23 筆，第 1/3 頁',
+    },
+    {
+      change: 'a larger page size',
+      act: () => fireEvent.change(screen.getByRole('combobox'), { target: { value: '20' } }),
+      expected: '共 23 筆，第 1/2 頁',
+    },
+  ])('returns from the last page to the first page after $change', ({ act, expected }) => {
+    const data = Array.from({ length: 23 }, (_, index) => ({ id: String(index).padStart(2, '0'), name: `Stock ${index}`, score: index }));
+    render(<DataTable data={data} columns={columns} searchable pageSize={10} pageSizeOptions={[10, 20]} />);
+    fireEvent.click(screen.getAllByRole('button')[3]);
+    expect(document.body.textContent).toContain('共 23 筆，第 3/3 頁');
+
+    act();
+
+    expect(document.body.textContent).toContain(expected);
+  });
+
   it('supports no-sort columns and fallback rendering for rows without a key callback', () => {
     render(
       <DataTable

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Shield, Target, Cpu, TrendingUp, AlertTriangle, CheckCircle2, Search } from 'lucide-react';
 
 interface ExpertResult {
@@ -24,31 +24,36 @@ interface JuryData {
     error?: string;
 }
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function getJuryAnalysis(code: string): Promise<JuryData> {
+    const res = await fetch(`/api/strategy/jury?symbol=${code}`);
+    return res.json();
+}
+
 export const ExpertJuryPanel: React.FC = () => {
     const [symbol, setSymbol] = useState('2330');
     const [data, setData] = useState<JuryData | null>(null);
-    const [loading, setLoading] = useState(false);
+    // The first analysis (2330) starts on mount.
+    const [loading, setLoading] = useState(true);
 
-    const fetchJuryAnalysis = async (code: string) => {
-        setLoading(true);
-        try {
-            const res = await fetch(`/api/strategy/jury?symbol=${code}`);
-            const result = await res.json();
-            setData(result);
-        } catch (error) {
-            console.error('Failed to fetch jury data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    // Settles the analysis in promise callbacks; callers set `loading` first.
+    const requestJuryAnalysis = useCallback((code: string) => getJuryAnalysis(code)
+        .then(
+            (result) => { setData(result); },
+            (error) => { console.error('Failed to fetch jury data:', error); },
+        )
+        .finally(() => { setLoading(false); }), []);
 
     useEffect(() => {
-        fetchJuryAnalysis('2330');
-    }, []);
+        requestJuryAnalysis('2330');
+    }, [requestJuryAnalysis]);
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        if (symbol) fetchJuryAnalysis(symbol);
+        if (symbol) {
+            setLoading(true);
+            requestJuryAnalysis(symbol);
+        }
     };
 
     const getExpertIcon = (role: string) => {

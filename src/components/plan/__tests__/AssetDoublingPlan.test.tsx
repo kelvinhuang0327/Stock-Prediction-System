@@ -243,6 +243,38 @@ describe('AssetDoublingPlan', () => {
     expect(await screen.findByRole('button', { name: '加入自選' })).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'shows a stock already on the watchlist as added', initial: ['2330'], click: false, afterAdd: 'listed', label: '已加入自選' },
+    { name: 'shows a stock missing from the watchlist as not added', initial: ['2317'], click: false, afterAdd: 'listed', label: '加入自選' },
+    { name: 'keeps the added state while the watchlist cannot reload', initial: [], click: true, afterAdd: 'unavailable', label: '已加入自選' },
+    { name: 'follows the reloaded watchlist after adding', initial: [], click: true, afterAdd: 'unlisted', label: '加入自選' },
+  ] as const)('$name', async ({ initial, click, afterAdd, label }) => {
+    const api = setupFetch();
+    api.setWatchlist(initial.map((id) => makeWatchlistItem(id)));
+    const base = api.fetchMock.getMockImplementation()!;
+    let added = false;
+    api.fetchMock.mockImplementation(async (input: string, init?: RequestInit) => {
+      if (input === '/api/watchlist' && init?.method === 'POST') { added = true; return { ok: true, json: async () => ({}) }; }
+      if (input === '/api/watchlist' && added) {
+        if (afterAdd === 'unavailable') return { ok: false, json: async () => ({}) };
+        return { ok: true, json: async () => (afterAdd === 'listed' ? [makeWatchlistItem()] : []) };
+      }
+      return base(input, init);
+    });
+    render(<AssetDoublingPlan />);
+    await waitFor(() => expect(api.fetchMock).toHaveBeenCalledWith('/api/market-status'));
+
+    fireEvent.change(screen.getByPlaceholderText('輸入股票代號 (如: 2330)'), { target: { value: '2330' } });
+    fireEvent.click(screen.getByRole('button', { name: '開始分析' }));
+    const button = await screen.findByRole('button', { name: /加入自選/ });
+    if (click) {
+      fireEvent.click(button);
+      await waitFor(() => expect(api.fetchMock.mock.calls.filter(([url]) => url === '/api/watchlist')).toHaveLength(3));
+    }
+
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument();
+  });
+
   it('captures common-data and analysis network errors without crashing', async () => {
     const api = setupFetch();
     api.fetchMock.mockImplementation(async (input: string) => {

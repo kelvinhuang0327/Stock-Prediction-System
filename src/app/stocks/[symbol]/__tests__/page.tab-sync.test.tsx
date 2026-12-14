@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StockDetailPage from '../page';
 import type { StockDetailResponse } from '@/app/api/stocks/[id]/detail/route';
 
@@ -787,5 +787,48 @@ describe('/stocks/[symbol] tab query sync', () => {
     expect(await screen.findByText(/HTTP 503/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText('研究委員會觀點')).toBeInTheDocument();
+  });
+
+  it.each([
+    { first: 'a result', ok: true, change: 'nothing', calls: 1 },
+    { first: 'a result', ok: true, change: 'the detail data', calls: 1 },
+    { first: 'a result', ok: true, change: 'the event summary', calls: 2 },
+    { first: 'an error', ok: false, change: 'nothing', calls: 1 },
+    { first: 'an error', ok: false, change: 'the detail data', calls: 2 },
+    { first: 'an error', ok: false, change: 'the event summary', calls: 2 },
+  ])('after $first, a change to $change asks the research committee $calls time(s) in all', async ({ ok, change, calls }) => {
+    const researchResult = {
+      consensus: 'Mixed', consensusConfidence: 55, viewpoints: [], disagreementPoints: [], keyRisks: [],
+      scenarioNotes: [], limitations: [], disclaimer: 'Research support only.',
+    };
+    const fetchMock = jest.fn().mockResolvedValue(ok
+      ? { ok: true, status: 200, json: async () => researchResult }
+      : { ok: false, status: 503 });
+    Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: fetchMock });
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('tab=research'));
+    let currentEvents = eventSummary;
+    const baseImpl = mockUseApiData.getMockImplementation()!;
+    mockUseApiData.mockImplementation((url: string | null) => (url?.includes('/api/events/summary')
+      ? { data: currentEvents, loading: false, error: null, refetch: jest.fn() }
+      : baseImpl(url)));
+
+    const { rerender } = render(<StockDetailPage />);
+    expect(await screen.findByText(ok ? 'Research support only.' : '⚠ HTTP 503')).toBeInTheDocument();
+
+    if (change === 'the detail data') currentStockDetail = { ...currentStockDetail };
+    if (change === 'the event summary') currentEvents = { ...eventSummary, eventCount: 3 };
+    rerender(<StockDetailPage />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(calls));
+    expect(await screen.findByText(ok ? 'Research support only.' : '⚠ HTTP 503')).toBeInTheDocument();
+
+    for (let i = 0; i < 5; i++) {
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    if (change === 'the event summary') {
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/research/multi-agent', expect.objectContaining({
+        body: expect.stringContaining('"eventCount":3'),
+      }));
+    }
   });
 });

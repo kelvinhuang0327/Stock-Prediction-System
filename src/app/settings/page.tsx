@@ -1,35 +1,38 @@
 
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Server, Activity, Database, Bell, RefreshCw, CheckCircle2, AlertCircle, HardDrive } from 'lucide-react';
 
+type SystemStatus = {
+    counts?: { stocks?: number; quotes?: number };
+    dbSize?: string;
+    lastSyncLogs?: Array<{ id: string; timestamp: string; endpoint: string; status: string; duration: number }>;
+};
+
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function getStatus(): Promise<SystemStatus> {
+    const res = await fetch('/api/system/status');
+    return res.json();
+}
+
 export default function SettingsPage() {
-    const [status, setStatus] = useState<{
-        counts?: { stocks?: number; quotes?: number };
-        dbSize?: string;
-        lastSyncLogs?: Array<{ id: string; timestamp: string; endpoint: string; status: string; duration: number }>;
-    } | null>(null);
+    const [status, setStatus] = useState<SystemStatus | null>(null);
     const [loading, setLoading] = useState(true);
     const [syncing, setSyncing] = useState(false);
     const [notifying, setNotifying] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-    const fetchStatus = async () => {
-        try {
-            const res = await fetch('/api/system/status');
-            const data = await res.json();
-            setStatus(data);
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const fetchStatus = useCallback(() => getStatus()
+        .then(
+            (data) => { setStatus(data); },
+            (e) => { console.error(e); },
+        )
+        .finally(() => { setLoading(false); }), []);
 
     useEffect(() => {
         fetchStatus();
-    }, []);
+    }, [fetchStatus]);
 
     const handleSync = async () => {
         setSyncing(true);

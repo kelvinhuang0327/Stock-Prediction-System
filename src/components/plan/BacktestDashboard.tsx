@@ -99,13 +99,16 @@ export function BacktestDashboard() {
         }
     };
 
-    React.useEffect(() => {
-        if (activeTab === 'sandbox' && !sandboxResults) {
+    // Opening a tab for the first time loads its data.
+    const selectTab = (tab: typeof activeTab) => {
+        if (tab === activeTab) return;
+        setActiveTab(tab);
+        if (tab === 'sandbox' && !sandboxResults) {
             fetchSandbox();
-        } else if (activeTab === 'cases' && casesResults.length === 0) {
+        } else if (tab === 'cases' && casesResults.length === 0) {
             fetchCases();
         }
-    }, [activeTab]);
+    };
 
     const avgReturn = results.length > 0
         ? results.reduce((acc, curr) => acc + curr.averageReturn, 0) / results.length
@@ -126,7 +129,7 @@ export function BacktestDashboard() {
 
                 <div className="flex p-1 bg-muted rounded-lg">
                     <button
-                        onClick={() => setActiveTab('standard')}
+                        onClick={() => selectTab('standard')}
                         className={`flex-1 flex items-center justify-center gap-2 py-1.5 text-xs font-bold rounded-md transition-all ${activeTab === 'standard'
                             ? 'bg-background text-foreground shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'
@@ -135,7 +138,7 @@ export function BacktestDashboard() {
                         <span>標準回測</span>
                     </button>
                     <button
-                        onClick={() => setActiveTab('sandbox')}
+                        onClick={() => selectTab('sandbox')}
                         className={`flex-1 flex items-center justify-center gap-2 py-1.5 text-xs font-bold rounded-md transition-all ${activeTab === 'sandbox'
                             ? 'bg-background text-foreground shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'
@@ -145,7 +148,7 @@ export function BacktestDashboard() {
                         <span className="bg-amber-100 text-amber-700 px-1.5 rounded-full text-[9px]">NEW</span>
                     </button>
                     <button
-                        onClick={() => setActiveTab('cases')}
+                        onClick={() => selectTab('cases')}
                         className={`flex-1 flex items-center justify-center gap-2 py-1.5 text-xs font-bold rounded-md transition-all ${activeTab === 'cases'
                             ? 'bg-background text-foreground shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'

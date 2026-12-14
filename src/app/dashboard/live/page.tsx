@@ -19,51 +19,51 @@ export default function LiveDashboardPage() {
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    const fetchLevelsAndTags = async () => {
-        const codes = WATCHLIST.join(',');
-        try {
-            // 1. Levels
-            const resL = await fetch(`/api/analysis/key-levels?codes=${codes}`);
-            if (resL.ok) {
-                const json = await resL.json();
-                if (json.success) setKeyLevels(json.data);
-            }
-            // 2. Tags (New)
-            const resT = await fetch(`/api/analysis/tags?codes=${codes}`);
-            if (resT.ok) {
-                const json = await resT.json();
-                if (json.success) setTags(json.data);
-            }
-        } catch (e) { console.error("Aux fetch failed", e); }
-    };
-
-    const fetchQuotes = async () => {
-        try {
-            const codes = WATCHLIST.join(',');
-            const res = await fetch(`/api/realtime/quotes?codes=${codes}`);
-            if (!res.ok) throw new Error('API Failed');
-
-            const json = await res.json();
-            if (json.success && Array.isArray(json.data)) {
-                // Map array to object for easy lookup
-                const newQuotes: Record<string, RealTimeQuote> = {};
-                json.data.forEach((q: RealTimeQuote) => {
-                    newQuotes[q.code] = q;
-                });
-                setQuotes(newQuotes);
-                setLastUpdated(new Date());
-                setError(null);
-            }
-        } catch (err) {
-            console.error(err);
-            setError('Connection Lost');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-
     useEffect(() => {
+        // Both requests settle their state after they answer, never synchronously here.
+        const fetchLevelsAndTags = async () => {
+            const codes = WATCHLIST.join(',');
+            try {
+                // 1. Levels
+                const resL = await fetch(`/api/analysis/key-levels?codes=${codes}`);
+                if (resL.ok) {
+                    const json = await resL.json();
+                    if (json.success) setKeyLevels(json.data);
+                }
+                // 2. Tags (New)
+                const resT = await fetch(`/api/analysis/tags?codes=${codes}`);
+                if (resT.ok) {
+                    const json = await resT.json();
+                    if (json.success) setTags(json.data);
+                }
+            } catch (e) { console.error("Aux fetch failed", e); }
+        };
+
+        const fetchQuotes = async () => {
+            try {
+                const codes = WATCHLIST.join(',');
+                const res = await fetch(`/api/realtime/quotes?codes=${codes}`);
+                if (!res.ok) throw new Error('API Failed');
+
+                const json = await res.json();
+                if (json.success && Array.isArray(json.data)) {
+                    // Map array to object for easy lookup
+                    const newQuotes: Record<string, RealTimeQuote> = {};
+                    json.data.forEach((q: RealTimeQuote) => {
+                        newQuotes[q.code] = q;
+                    });
+                    setQuotes(newQuotes);
+                    setLastUpdated(new Date());
+                    setError(null);
+                }
+            } catch (err) {
+                console.error(err);
+                setError('Connection Lost');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
         // Initial fetch
         fetchLevelsAndTags();
         fetchQuotes();

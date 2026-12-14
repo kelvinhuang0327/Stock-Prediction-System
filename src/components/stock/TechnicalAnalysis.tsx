@@ -46,6 +46,7 @@ export function TechnicalAnalysis({ symbol }: { symbol: string }) {
     const data = useMemo(() => {
         const rawData = generateData(60);
         return calculateAllIndicators(rawData);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `symbol` is the regeneration key: a new symbol draws new mock data
     }, [symbol]);
 
     return (

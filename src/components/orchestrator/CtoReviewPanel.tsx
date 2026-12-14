@@ -172,6 +172,12 @@ function useCountdown(nextRunAt: string | null | undefined): string {
   return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
 }
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  return res.json();
+}
+
 export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Readonly<CtoReviewPanelProps>) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -190,7 +196,7 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
   const [runs, setRuns] = useState<CtoRunRow[]>([]);
   const [runsDate, setRunsDate] = useState('');
   const [runsStatus, setRunsStatus] = useState('');
-  const [runsLoading, setRunsLoading] = useState(false);
+  const [runsLoading, setRunsLoading] = useState(true);
 
   // Run detail
   const [selectedRun, setSelectedRun] = useState<RunDetail | null>(null);
@@ -230,13 +236,11 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
   const [execPolicyMode, setExecPolicyMode] = useState('balanced');
   const [agingLoading, setAgingLoading] = useState(false);
 
-  const loadAdaptivePolicy = useCallback(async () => {
-    try {
-      const res  = await fetch('/api/orchestrator/cto/adaptive-policy');
-      const data = await res.json() as { ok: boolean; policy?: AdaptivePolicy };
+  const loadAdaptivePolicy = useCallback(() => getJson<{ ok: boolean; policy?: AdaptivePolicy }>('/api/orchestrator/cto/adaptive-policy')
+    .then((data) => {
       if (data.ok && data.policy) setAdaptivePolicy(data.policy);
-    } catch { /* ignore */ }
-  }, []);
+    })
+    .catch(() => { /* ignore */ }), []);
 
   const recomputeAdaptivePolicy = useCallback(async () => {
     setAdaptivePolicyLoading(true);
@@ -249,14 +253,12 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
     }
   }, []);
 
-  const loadCtoProviders = useCallback(async () => {
-    try {
-      const res = await fetch('/api/orchestrator/cto/providers');
-      const data = await res.json() as {
-        ok: boolean; planner_provider?: string; planner_model?: string;
-        planner_provider_label?: string; planner_options?: Array<{ value: string; label: string }>;
-        planner_model_presets?: string[];
-      };
+  const loadCtoProviders = useCallback(() => getJson<{
+    ok: boolean; planner_provider?: string; planner_model?: string;
+    planner_provider_label?: string; planner_options?: Array<{ value: string; label: string }>;
+    planner_model_presets?: string[];
+  }>('/api/orchestrator/cto/providers')
+    .then((data) => {
       if (data.ok) {
         setCtoProvider(data.planner_provider ?? 'codex');
         setCtoProviderModel(data.planner_model ?? '');
@@ -264,8 +266,8 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
         setCtoProviderPresets(data.planner_model_presets ?? []);
         setCtoProviderHint(`目前：${data.planner_provider_label ?? data.planner_provider ?? '—'}${data.planner_model ? ' / ' + data.planner_model : ''}`);
       }
-    } catch { /* ignore */ }
-  }, []);
+    })
+    .catch(() => { /* ignore */ }), []);
 
   const saveCtoProviders = async () => {
     setCtoProviderSaving(true);
@@ -286,16 +288,14 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
     }
   };
 
-  const loadExecPolicy = useCallback(async () => {
-    try {
-      const res = await fetch('/api/orchestrator/cto/backlog/policy');
-      const data = await res.json() as { ok: boolean } & typeof execPolicy;
+  const loadExecPolicy = useCallback(() => getJson<{ ok: boolean } & typeof execPolicy>('/api/orchestrator/cto/backlog/policy')
+    .then((data) => {
       if (data.ok) {
         setExecPolicy(data);
         setExecPolicyMode(data.mode ?? 'balanced');
       }
-    } catch { /* ignore */ }
-  }, []);
+    })
+    .catch(() => { /* ignore */ }), []);
 
   const saveExecPolicy = async () => {
     setExecPolicySaving(true);
@@ -324,43 +324,43 @@ export function CtoReviewPanel({ schedulerEnabled, signalState, latestRun }: Rea
     }
   };
 
-  const loadSummary = useCallback(async () => {    try {
-      const res  = await fetch('/api/orchestrator/cto/summary');
-      const data = await res.json() as { ok: boolean } & CtoSummary;
+  const loadSummary = useCallback(() => getJson<{ ok: boolean } & CtoSummary>('/api/orchestrator/cto/summary')
+    .then((data) => {
       if (data.ok) setCtoSummary(data);
-    } catch { /* ignore */ }
+    })
+    .catch(() => { /* ignore */ }), []);
+
+  // Settles in promise callbacks; `runsLoading` starts true and loadRuns sets it again.
+  const fetchRuns = useCallback((date = '', status = '') => {
+    const params = new URLSearchParams({ limit: '20' });
+    if (date)   params.set('date', date);
+    if (status) params.set('status', status);
+    return getJson<{ ok: boolean; runs?: CtoRunRow[] }>(`/api/orchestrator/cto/runs?${params.toString()}`)
+      .then((data) => {
+        if (data.ok) setRuns(data.runs ?? []);
+      })
+      .finally(() => { setRunsLoading(false); });
   }, []);
 
-  const loadRuns = useCallback(async (date = '', status = '') => {
+  const loadRuns = (date = '', status = '') => {
     setRunsLoading(true);
-    try {
-      const params = new URLSearchParams({ limit: '20' });
-      if (date)   params.set('date', date);
-      if (status) params.set('status', status);
-      const res  = await fetch(`/api/orchestrator/cto/runs?${params.toString()}`);
-      const data = await res.json() as { ok: boolean; runs?: CtoRunRow[] };
-      if (data.ok) setRuns(data.runs ?? []);
-    } finally {
-      setRunsLoading(false);
-    }
-  }, []);
+    return fetchRuns(date, status);
+  };
 
-  const loadPending = useCallback(async () => {
-    try {
-      const res  = await fetch('/api/orchestrator/cto/pending');
-      const data = await res.json() as { ok: boolean; rows?: PendingRow[] };
+  const loadPending = useCallback(() => getJson<{ ok: boolean; rows?: PendingRow[] }>('/api/orchestrator/cto/pending')
+    .then((data) => {
       if (data.ok) setPending(data.rows ?? []);
-    } catch { /* ignore */ }
-  }, []);
+    })
+    .catch(() => { /* ignore */ }), []);
 
   useEffect(() => {
     void loadSummary();
-    void loadRuns();
+    void fetchRuns();
     void loadPending();
     void loadAdaptivePolicy();
     void loadCtoProviders();
     void loadExecPolicy();
-  }, [loadSummary, loadRuns, loadPending, loadAdaptivePolicy, loadCtoProviders, loadExecPolicy]);
+  }, [loadSummary, fetchRuns, loadPending, loadAdaptivePolicy, loadCtoProviders, loadExecPolicy]);
 
   useEffect(() => {
     const id = setInterval(() => { void loadSummary(); }, 60_000);

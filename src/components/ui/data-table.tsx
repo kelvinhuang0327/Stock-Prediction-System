@@ -115,8 +115,15 @@ export function DataTable<T>({
   const safePage = Math.min(currentPage, totalPages);
   const pagedData = sortedData.slice((safePage - 1) * currentPageSize, safePage * currentPageSize);
 
-  // Reset page when search changes
-  React.useEffect(() => { setCurrentPage(1); }, [searchQuery, currentPageSize]);
+  // A new search or page size starts again from the first page.
+  const changeSearchQuery = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+  const changePageSize = (size: number) => {
+    setCurrentPageSize(size);
+    setCurrentPage(1);
+  };
 
   const handleSort = useCallback((key: string) => {
     setSort((prev) => {
@@ -157,7 +164,7 @@ export function DataTable<T>({
                 type="search"
                 placeholder={searchPlaceholder}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => changeSearchQuery(e.target.value)}
                 className="flex h-9 w-full sm:w-[260px] rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-8 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
@@ -253,7 +260,7 @@ export function DataTable<T>({
             <div className="flex items-center gap-2">
               <select
                 value={currentPageSize}
-                onChange={(e) => setCurrentPageSize(Number(e.target.value))}
+                onChange={(e) => changePageSize(Number(e.target.value))}
                 className="h-7 rounded border border-input bg-transparent px-2 text-xs"
               >
                 {pageSizeOptions.map((s) => (

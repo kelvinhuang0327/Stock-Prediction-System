@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { SectorData } from '@/lib/services/SectorAnalysisService';
 import { stockService } from '@/lib/stockService.client';
 import {
@@ -24,21 +24,15 @@ export function SectorRotationMap() {
     const [sectors, setSectors] = useState<SectorRotationData[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const loadData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const data = await stockService.getSectors();
-            setSectors(data.map((sector) => ({ ...sector, id: sector.name, size: sector.volume })));
-        } catch (err) {
-            console.error("Failed to load sector data", err);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
-        void loadData();
-    }, [loadData]);
+        // `loading` starts true, so the state only changes once the data answers.
+        stockService.getSectors()
+            .then(
+                (data) => { setSectors(data.map((sector) => ({ ...sector, id: sector.name, size: sector.volume }))); },
+                (err) => { console.error("Failed to load sector data", err); },
+            )
+            .finally(() => { setLoading(false); });
+    }, []);
 
     if (loading) {
         return (
