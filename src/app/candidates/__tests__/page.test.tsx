@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import CandidatesPage from '../page';
 
 const mockUseApiData = jest.fn();
@@ -148,5 +148,40 @@ describe('/candidates page', () => {
     const detail = within(screen.getByText('ETF 候選摘要').closest('td') as HTMLElement);
     expect(detail.getByText('ETF 僅做有限基本面解讀')).toBeInTheDocument();
     expect(detail.getByText('fundamental (缺失)')).toBeInTheDocument();
+  });
+
+  describe('research committee panel', () => {
+    const originalFetch = global.fetch;
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: originalFetch });
+    });
+
+    const research = {
+      consensus: 'Mixed', consensusConfidence: 64, viewpoints: [], disagreementPoints: [],
+      keyRisks: [], scenarioNotes: [], limitations: [], disclaimer: 'Research only.',
+    };
+
+    it.each([
+      { name: 'shows the consensus', response: { ok: true, status: 200, json: async () => research }, shown: '觀點分歧 · 64%' },
+      { name: 'shows the request error', response: { ok: false, status: 503 }, shown: '⚠ HTTP 503' },
+    ])('requests research once on expand and $name', async ({ response, shown }) => {
+      const fetchMock = jest.fn().mockResolvedValue(response);
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: fetchMock });
+      render(<CandidatesPage />);
+
+      fireEvent.click(screen.getByText('測試列入原因').closest('tr') as HTMLElement);
+      expect(screen.getByText('載入中...')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('研究委員會觀點'));
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+      for (let i = 0; i < 5; i++) {
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+      }
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith('/api/research/multi-agent', expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"symbol":"2330","marketRegime":"Bull","regimeConfidence":82'),
+      }));
+    });
   });
 });

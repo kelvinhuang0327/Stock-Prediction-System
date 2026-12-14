@@ -18,9 +18,10 @@ const eslintConfig = defineConfig([
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     rules: {
-      // Existing data-loading effects synchronously set their loading state before awaiting requests.
-      // Keep these diagnostics visible while allowing the current patterns during the dependency upgrade.
-      'react-hooks/set-state-in-effect': 'warn',
+      // Effects set state only from callbacks (promise, timer, subscription). Derive values
+      // during render or update them in the event handler instead.
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/exhaustive-deps': 'error',
       // Unused code is an error so it cannot grow back.
       '@typescript-eslint/no-unused-vars': ['error', unusedVarsOptions],
     },

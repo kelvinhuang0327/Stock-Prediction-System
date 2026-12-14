@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Target,
     Zap,
@@ -66,6 +66,13 @@ function ConcentrationSparkline({ data }: { data: number[] }) {
     );
 }
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+// Resolves to undefined when the response is not ok.
+async function getJsonIfOk(url: string) {
+    const res = await fetch(url);
+    return res.ok ? res.json() : undefined;
+}
+
 export function AssetDoublingPlan() {
     const [currentStage, setCurrentStage] = useState(0);
     const [candidates, setCandidates] = useState<ScreeningResult[]>([]);
@@ -81,50 +88,37 @@ export function AssetDoublingPlan() {
     const [analysisError, setAnalysisError] = useState<string | null>(null);
     const [historyData, setHistoryData] = useState<{ date: string; value: number }[]>([]);
     const [sentimentResult, setSentimentResult] = useState<{ score: number; label: string; headline: string; factors: string[] } | null>(null);
-    const [isAdded, setIsAdded] = useState(false);
     const [filterType, setFilterType] = useState<'all' | 'gems' | 'momentum'>('all');
 
     const [watchlist, setWatchlist] = useState<Array<{ stockId: string; name: string; changePercent: number; entryPrice?: number; currentPrice?: number }>>([]);
     const [marketStatus, setMarketStatus] = useState<{ status: string; scalingFactor: number; indexClose: number; regime?: 'BULL' | 'NEUTRAL' | 'CORRECTION' | 'BEAR'; ma20?: number } | null>(null);
+    // A watchlist toggle shows at once; the next watchlist load (or a new analysis) replaces it.
+    const [addedOverride, setAddedOverride] = useState<{ result: ScreeningResult; watchlist: typeof watchlist; added: boolean } | null>(null);
 
     // Fetch Watchlist & Market Status on Mount
-    const fetchCommonData = async () => {
-        try {
+    const fetchCommonData = useCallback(() => getJsonIfOk('/api/watchlist')
+        .then((data) => {
             // Watchlist
-            const res = await fetch('/api/watchlist');
-            if (res.ok) {
-                const data = await res.json();
-                setWatchlist(data);
-                if (analysisResult) {
-                    setIsAdded(data.some((item: { stockId: string }) => item.stockId === analysisResult.stockId));
-                }
-            }
-
+            if (data !== undefined) setWatchlist(data);
             // Market Status
-            const mRes = await fetch('/api/market-status');
-            if (mRes.ok) {
-                const mData = await mRes.json();
-                setMarketStatus(mData);
-            }
-        } catch (e) {
-            console.error("Failed to fetch common data", e);
-        }
-    };
+            return getJsonIfOk('/api/market-status');
+        })
+        .then((mData) => { if (mData !== undefined) setMarketStatus(mData); })
+        .catch((e) => { console.error("Failed to fetch common data", e); }), []);
 
     useEffect(() => {
         fetchCommonData();
-    }, []);
+    }, [fetchCommonData]);
 
-    // Sync isAdded state when analysisResult changes
-    useEffect(() => {
-        if (analysisResult) {
-            setIsAdded(watchlist.some((s: { stockId: string }) => s.stockId === analysisResult.stockId));
-        }
-    }, [analysisResult, watchlist]);
+    const isAdded = analysisResult !== null && (
+        addedOverride && addedOverride.result === analysisResult && addedOverride.watchlist === watchlist
+            ? addedOverride.added
+            : watchlist.some((s: { stockId: string }) => s.stockId === analysisResult.stockId)
+    );
 
     useEffect(() => {
+        // `loading` starts true; this effect runs once (selectedStrategy is fixed).
         const runScreening = async () => { // Renamed from fetchCandidates
-            setLoading(true); // Changed from setIsLoading to setLoading
             try {
                 const response = await fetch('/api/strategy/screen', {
                     method: 'POST',
@@ -157,7 +151,6 @@ export function AssetDoublingPlan() {
             setAnalysisResult(null);
             setSentimentResult(null);
             setHistoryData([]);
-            // setIsAdded(false); // Let useEffect handle sync
             const response = await fetch('/api/strategy/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -206,7 +199,7 @@ export function AssetDoublingPlan() {
             if (isAdded) {
                 // Remove (DELETE)
                 await fetch(`/api/watchlist/${analysisResult.stockId}`, { method: 'DELETE' });
-                setIsAdded(false);
+                setAddedOverride({ result: analysisResult, watchlist, added: false });
             } else {
                 // Add (POST)
                 // Use current close as entry price
@@ -219,7 +212,7 @@ export function AssetDoublingPlan() {
                         note: 'Added from Asset Doubling Plan'
                     })
                 });
-                setIsAdded(true);
+                setAddedOverride({ result: analysisResult, watchlist, added: true });
             }
             fetchCommonData();
         } catch (e) {

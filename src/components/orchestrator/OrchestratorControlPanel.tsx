@@ -330,6 +330,12 @@ function TaskDetailPanel({ task, detail, loading, onClose }: Readonly<{
   );
 }
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  return res.json();
+}
+
 export function OrchestratorControlPanel({
   schedulerEnabled,
   plannerProvider,
@@ -359,53 +365,55 @@ export function OrchestratorControlPanel({
   const [taskPage, setTaskPage] = useState(1);
   const [taskDate, setTaskDate] = useState('');
   const [taskStatus, setTaskStatus] = useState('');
-  const [tasksLoading, setTasksLoading] = useState(false);
+  const [tasksLoading, setTasksLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
   const [selectedTaskDetail, setSelectedTaskDetail] = useState<TaskDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   // Run history
   const [runs, setRuns] = useState<RunRecord[]>([]);
-  const [runsLoading, setRunsLoading] = useState(false);
+  const [runsLoading, setRunsLoading] = useState(true);
 
   // Provider hint
   const [comboLabel, setComboLabel] = useState(`planner=${plannerProvider} · worker=${workerProvider}`);
 
-  const loadSummary = useCallback(async () => {
-    try {
-      const res = await fetch('/api/orchestrator/summary');
-      const data = await res.json() as { ok: boolean } & Summary;
+  const loadSummary = useCallback(() => getJson<{ ok: boolean } & Summary>('/api/orchestrator/summary')
+    .then((data) => {
       if (data.ok) setSummary(data);
-    } catch { /* ignore */ }
+    })
+    .catch(() => { /* ignore */ }), []);
+
+  // Both lists settle in promise callbacks; their loading flags start true and
+  // loadTasks / loadRuns set them again for later loads.
+  const fetchTasks = useCallback((page = 1, date = '', status = '') => {
+    const params = new URLSearchParams({ page: String(page), page_size: '20' });
+    if (date)   params.set('date', date);
+    if (status) params.set('status', status);
+    return getJson<{ ok: boolean; rows?: TaskRecord[]; total?: number }>(`/api/orchestrator/tasks?${params.toString()}`)
+      .then((data) => {
+        if (data.ok) {
+          setTasks(data.rows ?? []);
+          setTaskTotal(data.total ?? 0);
+        }
+      })
+      .finally(() => { setTasksLoading(false); });
   }, []);
 
-  const loadTasks = useCallback(async (page = 1, date = '', status = '') => {
+  const loadTasks = (page = 1, date = '', status = '') => {
     setTasksLoading(true);
-    try {
-      const params = new URLSearchParams({ page: String(page), page_size: '20' });
-      if (date)   params.set('date', date);
-      if (status) params.set('status', status);
-      const res = await fetch(`/api/orchestrator/tasks?${params.toString()}`);
-      const data = await res.json() as { ok: boolean; rows?: TaskRecord[]; total?: number };
-      if (data.ok) {
-        setTasks(data.rows ?? []);
-        setTaskTotal(data.total ?? 0);
-      }
-    } finally {
-      setTasksLoading(false);
-    }
-  }, []);
+    return fetchTasks(page, date, status);
+  };
 
-  const loadRuns = useCallback(async () => {
-    setRunsLoading(true);
-    try {
-      const res = await fetch('/api/orchestrator/runs?limit=50');
-      const data = await res.json() as { ok: boolean; runs?: RunRecord[] };
+  const fetchRuns = useCallback(() => getJson<{ ok: boolean; runs?: RunRecord[] }>('/api/orchestrator/runs?limit=50')
+    .then((data) => {
       if (data.ok) setRuns(data.runs ?? []);
-    } finally {
-      setRunsLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setRunsLoading(false); }), []);
+
+  const loadRuns = () => {
+    setRunsLoading(true);
+    return fetchRuns();
+  };
 
   const selectTask = useCallback(async (t: TaskRecord) => {
     setSelectedTask(t);
@@ -422,9 +430,9 @@ export function OrchestratorControlPanel({
 
   useEffect(() => {
     void loadSummary();
-    void loadTasks();
-    void loadRuns();
-  }, [loadSummary, loadTasks, loadRuns]);
+    void fetchTasks();
+    void fetchRuns();
+  }, [loadSummary, fetchTasks, fetchRuns]);
 
   // Refresh summary every 60s for countdown
   useEffect(() => {

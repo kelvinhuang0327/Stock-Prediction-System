@@ -752,21 +752,23 @@ function UsageGuardSection({ warnings, loading }: { warnings: UsageWarning[] | u
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function requestUsage(): Promise<[Response, Response]> {
+  return Promise.all([
+    fetch('/api/system/llm-usage'),
+    fetch('/api/orchestrator/llm-usage/recent?limit=20'),
+  ]);
+}
+
 export function LlmUsageDetailCard(): React.ReactElement {
   const [todayData, setTodayData] = useState<LlmUsageTodayResponse | null>(null);
   const [recentAll, setRecentAll] = useState<UsageRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [todayRes, recentRes] = await Promise.all([
-        fetch('/api/system/llm-usage'),
-        fetch('/api/orchestrator/llm-usage/recent?limit=20'),
-      ]);
-
+  // Settles in promise callbacks; `loading` starts true and the refresh button sets it again.
+  const fetchUsage = useCallback(() => requestUsage()
+    .then(async ([todayRes, recentRes]) => {
       if (!todayRes.ok) throw new Error(`/api/system/llm-usage: HTTP ${todayRes.status}`);
       const todayJson = await todayRes.json() as LlmUsageTodayResponse;
       setTodayData(todayJson);
@@ -775,14 +777,17 @@ export function LlmUsageDetailCard(): React.ReactElement {
         const recentJson = await recentRes.json() as RecentResponse;
         setRecentAll(recentJson.records ?? []);
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '載入失敗');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch((e) => { setError(e instanceof Error ? e.message : '載入失敗'); })
+    .finally(() => { setLoading(false); }), []);
 
-  useEffect(() => { void load(); }, [load]);
+  const load = () => {
+    setLoading(true);
+    setError(null);
+    return fetchUsage();
+  };
+
+  useEffect(() => { void fetchUsage(); }, [fetchUsage]);
 
   const t = todayData?.totals;
   const hasAnyToday = t && (t.preflightCount + t.executionCount + t.blockedCount + t.failedCount) > 0;

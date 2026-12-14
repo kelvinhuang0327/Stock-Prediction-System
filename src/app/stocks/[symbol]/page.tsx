@@ -18,7 +18,7 @@
  * Degraded mode: any missing section shows a clear "unavailable" notice.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useApiData, useApiPost } from '@/hooks/useApiData';
@@ -1175,6 +1175,17 @@ const MA_STANCE_STYLE: Record<MAStance, { label: string; cls: string; dot: strin
   Insufficient: { label: '資料不足', cls: 'text-gray-500 dark:text-gray-400', dot: 'bg-gray-400' },
 };
 
+// Requests run in an async helper so every failure, even a synchronous one, arrives as a rejection.
+async function postMultiAgentResearch(body: object): Promise<MAResearchResult> {
+  const res = await fetch('/api/research/multi-agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 function MultiAgentResearchSection({
   data,
   eventSummary,
@@ -1182,70 +1193,64 @@ function MultiAgentResearchSection({
   data: StockDetailResponse;
   eventSummary: EventSummaryResponse | null;
 }) {
-  const [result, setResult] = React.useState<MAResearchResult | null>(null);
-  const [loadedEventSignature, setLoadedEventSignature] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const loadingRef = React.useRef(false);
-  const [err, setErr] = React.useState<string | null>(null);
   const [expandedAgent, setExpandedAgent] = React.useState<string | null>(null);
+  // The last research answer: a result stands for its event signature; an error only for
+  // the same detail data too, so newly loaded data or events ask the committee again.
+  const [settled, setSettled] = React.useState<{
+    signature: string; data: StockDetailResponse; result?: MAResearchResult; error?: string;
+  } | null>(null);
 
-  const load = useCallback(async () => {
-    const currentEventSignature = eventSummary
-      ? JSON.stringify({
-          eventCount: eventSummary.eventCount,
-          trust: eventSummary.trustLevelSummary,
-          themes: eventSummary.recentThemes,
-          summary: eventSummary.catalystSummary,
-        })
-      : 'null';
-    if (loadingRef.current) return;
-    if (result && loadedEventSignature === currentEventSignature) return;
-    if (!data.fusion && data.dataPoints < 20) {
-      setErr('資料不足 20 天，無法執行多 Agent 研究分析');
-      return;
-    }
-    loadingRef.current = true;
-    setLoading(true);
-    setErr(null);
-    try {
-      const res = await fetch('/api/research/multi-agent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          symbol: data.symbol,
-          marketRegime: data.regime?.regime ?? 'Unknown',
-          regimeConfidence: data.regime?.confidence ?? 0,
-          alphaScore: data.fusion?.alphaScore ?? 50,
-          bucket: data.fusion?.recommendationBucket ?? 'Neutral',
-          confidence: data.fusion?.confidence ?? 0,
-          dataCoverage: data.dataCoverage,
-          technicalScore: data.fusion?.technicalScore ?? 50,
-          chipScore: data.fusion?.chipScore ?? 50,
-          fundamentalScore: data.fusion?.fundamentalScore ?? 50,
-          marketAdjustment: data.fusion?.marketAdjustment ?? 0,
-          usedSources: data.fusion?.usedSources ?? [],
-          missingSources: data.fusion?.missingSources ?? [],
-          eventCount: eventSummary?.eventCount,
-          eventTrustLevelSummary: eventSummary?.trustLevelSummary,
-          recentThemes: eventSummary?.recentThemes,
-          catalystSummary: eventSummary?.catalystSummary,
-          limitations: [...(data.limitations ?? []), ...(data.fusion?.limitations ?? [])],
-        }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json: MAResearchResult = await res.json();
-      setResult(json);
-      setLoadedEventSignature(currentEventSignature);
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : '研究委員會分析暫時不可用');
-    } finally {
-      loadingRef.current = false;
-      setLoading(false);
-    }
-  }, [data, result, eventSummary, loadedEventSignature]);
+  const eventSignature = eventSummary
+    ? JSON.stringify({
+        eventCount: eventSummary.eventCount,
+        trust: eventSummary.trustLevelSummary,
+        themes: eventSummary.recentThemes,
+        summary: eventSummary.catalystSummary,
+      })
+    : 'null';
+  const insufficientData = !data.fusion && data.dataPoints < 20;
+  const current = settled?.signature === eventSignature && (settled.result || settled.data === data) ? settled : null;
+  const result = current?.result ?? null;
+  const err = !result && insufficientData
+    ? '資料不足 20 天，無法執行多 Agent 研究分析'
+    : current?.error ?? null;
+  const loading = !current && !insufficientData;
 
-  // Auto-load on mount
-  React.useEffect(() => { load(); }, [load]);
+  // Effect events read the latest state and props without making the effect re-run for them.
+  const hasResultFor = React.useEffectEvent((signature: string) => settled?.signature === signature && !!settled.result);
+  const requestResearch = React.useEffectEvent(() => postMultiAgentResearch({
+    symbol: data.symbol,
+    marketRegime: data.regime?.regime ?? 'Unknown',
+    regimeConfidence: data.regime?.confidence ?? 0,
+    alphaScore: data.fusion?.alphaScore ?? 50,
+    bucket: data.fusion?.recommendationBucket ?? 'Neutral',
+    confidence: data.fusion?.confidence ?? 0,
+    dataCoverage: data.dataCoverage,
+    technicalScore: data.fusion?.technicalScore ?? 50,
+    chipScore: data.fusion?.chipScore ?? 50,
+    fundamentalScore: data.fusion?.fundamentalScore ?? 50,
+    marketAdjustment: data.fusion?.marketAdjustment ?? 0,
+    usedSources: data.fusion?.usedSources ?? [],
+    missingSources: data.fusion?.missingSources ?? [],
+    eventCount: eventSummary?.eventCount,
+    eventTrustLevelSummary: eventSummary?.trustLevelSummary,
+    recentThemes: eventSummary?.recentThemes,
+    catalystSummary: eventSummary?.catalystSummary,
+    limitations: [...(data.limitations ?? []), ...(data.fusion?.limitations ?? [])],
+  }));
+
+  // Ask the committee on mount, and again for new events or (after an error) new detail data.
+  React.useEffect(() => {
+    if (insufficientData || hasResultFor(eventSignature)) return;
+    let ignore = false;
+    requestResearch().then(
+      (json) => { if (!ignore) setSettled({ signature: eventSignature, data, result: json }); },
+      (e: unknown) => {
+        if (!ignore) setSettled({ signature: eventSignature, data, error: e instanceof Error ? e.message : '研究委員會分析暫時不可用' });
+      },
+    );
+    return () => { ignore = true; };
+  }, [eventSignature, insufficientData, data]);
 
   if (loading) {
     return (

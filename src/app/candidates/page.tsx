@@ -748,6 +748,16 @@ const AGENT_DISPLAY: Record<string, string> = {
   RiskAgent:         '風險代理人',
 };
 
+async function postResearch(body: object): Promise<ResearchResult> {
+  const res = await fetch('/api/research/multi-agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 function ResearchCommitteePanel({
   candidate: c,
   regime,
@@ -758,47 +768,34 @@ function ResearchCommitteePanel({
   regimeConfidence: number;
 }) {
   const [result, setResult] = React.useState<ResearchResult | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  // The research request starts on mount; it settles in promise callbacks.
+  const [loading, setLoading] = React.useState(true);
   const [err, setErr] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState(false);
 
-  const load = React.useCallback(async () => {
-    if (result || loading) return;
-    setLoading(true);
-    setErr(null);
-    try {
-      const res = await fetch('/api/research/multi-agent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          symbol: c.symbol,
-          marketRegime: regime,
-          regimeConfidence,
-          alphaScore: c.alphaScore,
-          bucket: c.recommendationBucket,
-          confidence: c.confidence,
-          dataCoverage: c.dataCoverage,
-          technicalScore: c.technicalScore,
-          chipScore: c.chipScore,
-          fundamentalScore: c.fundamentalScore,
-          marketAdjustment: c.marketAdjustment,
-          usedSources: c.usedSources,
-          missingSources: c.missingSources,
-          limitations: c.limitations,
-        }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: ResearchResult = await res.json();
-      setResult(data);
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : '無法載入研究委員會觀點');
-    } finally {
-      setLoading(false);
-    }
-  }, [c, regime, regimeConfidence, result, loading]);
+  // Reads the candidate as it is when the request starts, without re-running for later renders.
+  const requestResearch = React.useEffectEvent(() => postResearch({
+    symbol: c.symbol,
+    marketRegime: regime,
+    regimeConfidence,
+    alphaScore: c.alphaScore,
+    bucket: c.recommendationBucket,
+    confidence: c.confidence,
+    dataCoverage: c.dataCoverage,
+    technicalScore: c.technicalScore,
+    chipScore: c.chipScore,
+    fundamentalScore: c.fundamentalScore,
+    marketAdjustment: c.marketAdjustment,
+    usedSources: c.usedSources,
+    missingSources: c.missingSources,
+    limitations: c.limitations,
+  })
+    .then((data) => { setResult(data); })
+    .catch((e: unknown) => { setErr(e instanceof Error ? e.message : '無法載入研究委員會觀點'); })
+    .finally(() => { setLoading(false); }));
 
-  // Auto-load on mount
-  React.useEffect(() => { load(); }, [load]);
+  // Auto-load once on mount (the panel mounts per expanded candidate).
+  React.useEffect(() => { requestResearch(); }, []);
 
   const cs = result ? (CONSENSUS_STYLE[result.consensus] ?? CONSENSUS_STYLE.Insufficient) : null;
 

@@ -221,6 +221,12 @@ function RunTaskButton({ taskName, supportsDryRun, onDone }: Readonly<{ taskName
   );
 }
 
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 // ─── Page ─────────────────────────────────────────────────────────
 
 export default function SystemSettingsPage() {
@@ -235,63 +241,61 @@ export default function SystemSettingsPage() {
   const [schedulerLoading, setSchedulerLoading] = useState(true);
   const [schedulerError, setSchedulerError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  // Each fetch settles its section in promise callbacks; `*Loading` starts true for the
+  // first load, and the refresh buttons set it again before fetching.
+  const fetchHealth = useCallback(() => getJson<SystemHealth>('/api/system/health')
+    .then(
+      (data) => { setHealth(data); },
+      (e: unknown) => { setError(e instanceof Error ? e.message : '無法取得系統健康資料'); },
+    )
+    .finally(() => { setLoading(false); }), []);
+
+  const fetchTasks = useCallback(() => getJson<TasksResponse>('/api/tasks/status')
+    .then(
+      (data) => { setTasks(data.tasks); },
+      (e: unknown) => { setTasksError(e instanceof Error ? e.message : '無法取得任務狀態'); },
+    )
+    .finally(() => { setTasksLoading(false); }), []);
+
+  const fetchScheduler = useCallback(() => getJson<AutonomousSchedulerResponse>('/api/autonomous/jobs/status')
+    .then(
+      (data) => {
+        setSchedulerJobs(
+          data.jobs.filter((job) => job.jobName.startsWith('training:tw-') && ![
+            'training:tw-data-sync',
+            'training:tw-snapshot',
+            'training:tw-screen',
+            'training:tw-report',
+          ].includes(job.jobName)),
+        );
+      },
+      (e: unknown) => { setSchedulerError(e instanceof Error ? e.message : '無法取得自我優化排程狀態'); },
+    )
+    .finally(() => { setSchedulerLoading(false); }), []);
+
+  const load = () => {
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch('/api/system/health');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHealth(data);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : '無法取得系統健康資料');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return fetchHealth();
+  };
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = () => {
     setTasksLoading(true);
     setTasksError(null);
-    try {
-      const res = await fetch('/api/tasks/status');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: TasksResponse = await res.json();
-      setTasks(data.tasks);
-    } catch (e: unknown) {
-      setTasksError(e instanceof Error ? e.message : '無法取得任務狀態');
-    } finally {
-      setTasksLoading(false);
-    }
-  }, []);
+    return fetchTasks();
+  };
 
-  const loadScheduler = useCallback(async () => {
+  const loadScheduler = () => {
     setSchedulerLoading(true);
     setSchedulerError(null);
-    try {
-      const res = await fetch('/api/autonomous/jobs/status');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: AutonomousSchedulerResponse = await res.json();
-      setSchedulerJobs(
-        data.jobs.filter((job) => job.jobName.startsWith('training:tw-') && ![
-          'training:tw-data-sync',
-          'training:tw-snapshot',
-          'training:tw-screen',
-          'training:tw-report',
-        ].includes(job.jobName)),
-      );
-    } catch (e: unknown) {
-      setSchedulerError(e instanceof Error ? e.message : '無法取得自我優化排程狀態');
-    } finally {
-      setSchedulerLoading(false);
-    }
-  }, []);
+    return fetchScheduler();
+  };
 
   useEffect(() => {
-    load();
-    loadTasks();
-    loadScheduler();
-  }, [load, loadTasks, loadScheduler]);
+    fetchHealth();
+    fetchTasks();
+    fetchScheduler();
+  }, [fetchHealth, fetchTasks, fetchScheduler]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6">
