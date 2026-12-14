@@ -38,14 +38,6 @@ export class LLMAnalyzer {
         const text = (title + ' ' + summary).toLowerCase();
         let score = 0;
 
-        // Intensity markers
-        const intensity = {
-            very: 1.5,
-            extremely: 2.0,
-            slightly: 0.5,
-            not: -1.0 // negation
-        };
-
         // Advanced Patterns (Contextual)
         const patterns = [
             { regex: /營收(創|續)(新)?高/, weight: 1.0, label: 'High Revenue' },

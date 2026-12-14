@@ -15,7 +15,6 @@
 
 import type { AutonomousResearchSnapshot, StrategyProposal } from './types';
 import {
-  computeTriggerScoreInsightMultiplier,
   computeTieredScoreMultiplier,
   type OptimizationInsightRecord,
 } from './InsightIntegrationLayer';

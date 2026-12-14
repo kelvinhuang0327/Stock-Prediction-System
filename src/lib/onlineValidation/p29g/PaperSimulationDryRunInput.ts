@@ -14,7 +14,6 @@
  *   - Any source classified as BLOCKED to enter simulation
  */
 
-import { SourceFeaturePitStatus } from "../p29e/PaperSimulationOutputSchema";
 
 // ---------------------------------------------------------------------------
 // Source status types

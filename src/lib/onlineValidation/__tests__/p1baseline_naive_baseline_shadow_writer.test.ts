@@ -46,7 +46,6 @@ import {
     UniverseEntry,
     AsOfDateCandidate,
     BASELINE_WRITER_VERSION,
-    OUTPUT_CORPUS_FILENAME,
     FROZEN_CORPUS_FILENAME,
     ALL_BASELINE_TYPES,
 } from '../NaiveBaselineShadowWriter';

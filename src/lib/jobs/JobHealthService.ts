@@ -142,7 +142,6 @@ export class JobHealthService {
       const healthReason = healthReasonForStatus(healthStatus, windowLabel, latestRun);
       const missed = healthStatus !== 'ok';
       const canRerun = !latestRun || latestRun.status !== 'running';
-      const status = latestRun?.status ?? 'never-ran';
 
       if (healthStatus === 'ok') counts.ok += 1;
       if (healthStatus === 'delayed') counts.delayed += 1;

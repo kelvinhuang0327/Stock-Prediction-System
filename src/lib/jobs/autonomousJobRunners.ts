@@ -317,7 +317,7 @@ export async function runAutonomousLearningCycle(options: {
 
 // ── Training Scheduler Layer Runners ──────────────────────────────────────────
 
-async function runTrainingIntradayMonitorRunner(context: JobRunnerContext): Promise<JobRunnerOutput<LayerRunResult>> {
+async function runTrainingIntradayMonitorRunner(_context: JobRunnerContext): Promise<JobRunnerOutput<LayerRunResult>> {
   const result = await runIntradayMonitorLayer();
   return {
     summary: result.summary,

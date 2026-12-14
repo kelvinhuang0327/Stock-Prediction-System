@@ -1,12 +1,11 @@
 import { prisma } from '../prisma';
-import { loadActiveInsights, applyInsightRankingPenalty, applyStrongInsightRankingPenalty } from './InsightIntegrationLayer';
+import { loadActiveInsights, applyStrongInsightRankingPenalty } from './InsightIntegrationLayer';
 import { runTieredGuardrail } from './InsightGuardrailLayer';
 import { applyGateDiversityRule } from './GateRecoveryEngine';
 import type {
   AutonomousResearchSnapshot,
   AutonomousResearchCandidate,
   StrategyProposal,
-  StrategyLearningInsight,
 } from './types';
 
 // ─── Learning Feedback ───────────────────────────────────────────

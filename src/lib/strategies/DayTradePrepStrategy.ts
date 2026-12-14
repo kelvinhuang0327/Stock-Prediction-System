@@ -5,7 +5,7 @@ export class DayTradePrepStrategy implements Strategy {
     name = 'Day Trade Prep (當沖預備)';
     description = 'High volatility candidates for next-day intraday trading.';
 
-    async screen(data: StockData[], marketData?: MarketDataPoint[]): Promise<StrategyResult[]> {
+    async screen(data: StockData[], _marketData?: MarketDataPoint[]): Promise<StrategyResult[]> {
         const results: StrategyResult[] = [];
 
         // Pre-filter: Focus on high volume first to save calculation time

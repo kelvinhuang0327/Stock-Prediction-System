@@ -11,7 +11,7 @@
  * - Position: Half-Kelly with regime scaling
  */
 
-import type { StrategyDefinition, BarContext, Position } from './StrategyBacktestEngine';
+import type { StrategyDefinition, BarContext } from './StrategyBacktestEngine';
 
 export const AssetDoublingAdapter: StrategyDefinition = {
   name: 'Asset Doubling Strategy',
@@ -19,7 +19,7 @@ export const AssetDoublingAdapter: StrategyDefinition = {
   description: '資產翻倍策略 - 基於 MA/ATR/RSI 的趨勢跟隨策略，附完整交易成本與風控',
 
   shouldEnter: (ctx: BarContext): boolean => {
-    const { indicators, close, volume } = ctx;
+    const { indicators, close } = ctx;
     const ma10 = indicators.ma10;
     const ma60 = indicators.ma60;
     const rsi = indicators.rsi;
@@ -52,7 +52,7 @@ export const AssetDoublingAdapter: StrategyDefinition = {
     return true;
   },
 
-  shouldExit: (ctx: BarContext, position: Position): boolean => {
+  shouldExit: (ctx: BarContext): boolean => {
     const { indicators, close } = ctx;
     const ma20 = indicators.ma20;
 

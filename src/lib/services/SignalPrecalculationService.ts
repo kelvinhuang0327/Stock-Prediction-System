@@ -1,7 +1,6 @@
 
 import { prisma } from '../prisma';
 import { StrategyScreeningService } from './StrategyScreeningService';
-import { AssetDoublingStrategy } from '../strategies/AssetDoublingStrategy';
 
 export class SignalPrecalculationService {
     private screener: StrategyScreeningService;

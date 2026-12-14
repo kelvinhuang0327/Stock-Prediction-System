@@ -18,7 +18,6 @@ import {
   isForbiddenField,
   matchedForbiddenPatterns,
   getMandatoryRules,
-  getRuleById,
   P29IPitScanResult,
   PitRuleId,
 } from "./PitSafetyRules";
@@ -182,7 +181,6 @@ export function scanSource(input: SourceAuditInput): SourceScanOutput {
   const inPipeline = input.permittedInAlphaScore;
 
   // Check PSR-01: has date field — only mandatory for pipeline sources
-  const r01 = getRuleById("PSR-01")!;
   ruleChecks.push({
     ruleId: "PSR-01",
     passed: !inPipeline || input.hasDateField,

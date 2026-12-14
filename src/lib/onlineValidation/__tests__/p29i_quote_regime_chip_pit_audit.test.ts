@@ -270,7 +270,6 @@ describe("P29I: Quote / Regime / Chip PIT Validation Audit", () => {
     const report = runScan([...CANONICAL_P29I_SCAN_INPUTS]);
     const actionTerms = ["buy", "sell", "hold", "trade", "invest", "recommendation"];
 
-    const fullText = JSON.stringify(report).toLowerCase();
     for (const term of actionTerms) {
       // Disclaimer mentions "advice" in context of "NOT investment advice" — that's allowed.
       // We check actionTerms only, not the disclaimer field.

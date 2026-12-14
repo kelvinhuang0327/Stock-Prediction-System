@@ -223,10 +223,6 @@ const MAX_JOB_RETRY_ATTEMPTS = 2;
 // Utility
 // ---------------------------------------------------------------------------
 
-function truncateToUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
 function getNextDueAt(jobName: AutonomousJobName, now: Date): Date {
   return getAutonomousJobNextDueAt(jobName, now);
 }

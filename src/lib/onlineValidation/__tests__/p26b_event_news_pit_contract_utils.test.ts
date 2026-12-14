@@ -10,7 +10,6 @@ import {
   buildEventNewsPitContractV0,
   validateContractV0,
   getContractV0NonScoringSourceNames,
-  EVENT_NEWS_FIELD_SPECS,
   FORBIDDEN_FIELDS,
   P26B_CONTRACT_VERSION,
 } from '../P26BEventNewsPitContractUtils';

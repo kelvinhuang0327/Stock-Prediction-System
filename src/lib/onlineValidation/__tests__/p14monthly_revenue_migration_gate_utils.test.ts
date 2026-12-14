@@ -29,7 +29,6 @@ import {
   summarizeMigrationReadiness,
   scanForbiddenClaims,
   EXPECTED_APPROVAL_TOKEN,
-  type ApprovalStatus,
 } from '../P14MonthlyRevenueMigrationGateUtils';
 
 // ── detectApprovalToken ───────────────────────────────────────────────────────

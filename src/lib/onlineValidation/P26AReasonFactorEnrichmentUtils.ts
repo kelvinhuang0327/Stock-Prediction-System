@@ -368,7 +368,7 @@ export function classifyReasonQuality(
  */
 export function validateReasonDoesNotIntroduceNewFactor(
     reasonText: string,
-    allowedFactorSet: ReadonlySet<string> = ALLOWED_FACTOR_SET,
+    _allowedFactorSet: ReadonlySet<string> = ALLOWED_FACTOR_SET,
 ): ReasonValidationResult {
     const violations: string[] = [];
 
@@ -385,10 +385,6 @@ export function validateReasonDoesNotIntroduceNewFactor(
         }
     }
 
-    // Check that any explicit factor name referenced is in allowedFactorSet
-    for (const factorName of Array.from(allowedFactorSet)) {
-        // If reason references this factor name, it's allowed
-    }
     // (Additional checks can be added as new factor names are introduced)
 
     return {

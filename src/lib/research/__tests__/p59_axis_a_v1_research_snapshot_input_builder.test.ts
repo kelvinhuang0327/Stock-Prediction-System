@@ -20,7 +20,6 @@ import * as path from "path";
 import {
   buildResearchSnapshotInput,
   RESEARCH_SNAPSHOT_INPUT_BUILDER_VERSION,
-  type ResearchSnapshotInput,
   type ResearchSnapshotInputBuilderParams,
 } from "@/lib/research/snapshot/v1/ResearchSnapshotInputBuilder";
 

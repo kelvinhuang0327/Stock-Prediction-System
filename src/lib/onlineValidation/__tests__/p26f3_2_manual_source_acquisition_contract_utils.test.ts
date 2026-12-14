@@ -6,7 +6,6 @@ import {
   P26F3_2_DRY_RUN_CONTRACT,
   P26F3_2_FORBIDDEN_FIELDS,
   P26F3_2_ACCEPTED_FORMATS,
-  P26F3_2_ALLOWED_SOURCE_NAMES,
   buildP26F32ManualSourceAcquisitionContractV1,
   validateP26F32ContractCompleteness,
   isP26F32PeriodInTargetRange,

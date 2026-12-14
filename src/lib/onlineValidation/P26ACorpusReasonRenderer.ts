@@ -248,8 +248,6 @@ export function countRenderedFactors(renderedText: string): number {
     if (!renderedText || renderedText.trim().length === 0) return 0;
     // Count '/' separators + 1
     const slashCount = (renderedText.match(/\//g) ?? []).length;
-    // Count comma-separated items within each dimension
-    const commaCount = (renderedText.match(/，/g) ?? []).length;
     // Rough estimate: each '/' is a dimension boundary
     return Math.max(1, slashCount + 1);
 }

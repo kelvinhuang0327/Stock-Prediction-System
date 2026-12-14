@@ -28,7 +28,6 @@
 
 import {
   buildResearchGapsReport,
-  getCoverageStatusLabel,
 } from '../ResearchCoverageEngine';
 import type { ResearchCoverageInputData } from '../ResearchCoverageEngine';
 import type {

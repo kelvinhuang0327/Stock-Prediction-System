@@ -203,7 +203,7 @@ export function validateContractV0(contract: EventNewsPitContractV0): {
   return { valid: errors.length === 0, errors };
 }
 
-export function getContractV0NonScoringSourceNames(contract: EventNewsPitContractV0): string[] {
+export function getContractV0NonScoringSourceNames(_contract: EventNewsPitContractV0): string[] {
   // NewsEvent is always non-scoring in v0
   return ['NewsEvent'];
 }

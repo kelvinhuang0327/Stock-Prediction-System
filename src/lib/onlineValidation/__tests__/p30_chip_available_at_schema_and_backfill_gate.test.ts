@@ -281,8 +281,6 @@ describe('T04 Backfill Gate', () => {
 // ─── T05: Forbidden Claims ────────────────────────────────────────────────────
 
 describe('T05 Forbidden Claims', () => {
-  const INVESTMENT_TERMS = ['buy', 'sell', 'ROI', 'profit', 'outperform', 'win-rate'];
-
   it('T05-1: CHIP_AVAILABLE_AT_WRITE_DISCLAIMER contains required prohibition text and no positive investment claims', () => {
     const lower = CHIP_AVAILABLE_AT_WRITE_DISCLAIMER.toLowerCase();
     // Must contain the required prohibition phrase

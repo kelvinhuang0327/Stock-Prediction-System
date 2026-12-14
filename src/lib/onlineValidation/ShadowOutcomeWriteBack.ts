@@ -22,7 +22,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { ShadowPredictionLogEntry } from './ShadowPredictionLogContract';
-import { addTwseTradingDays, CALENDAR_VERSION } from './TwseTradingCalendar';
+import { addTwseTradingDays } from './TwseTradingCalendar';
 
 // ─── Types ────────────────────────────────────────────────────────
 

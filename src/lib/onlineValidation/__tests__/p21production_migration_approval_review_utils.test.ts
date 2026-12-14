@@ -20,7 +20,6 @@ import {
   scanForbiddenClaims,
   ArtifactReadinessInputs,
   MigrationSafetyInputs,
-  RollbackSafetyInputs,
   QueryGateSafetyInputs,
   CorpusImpactInputs,
   ProductionDbRiskInputs,
@@ -51,10 +50,6 @@ const SAFE_MIGRATION_INPUTS: MigrationSafetyInputs = {
   },
   p17QueryGatePatch: { patchStatus: 'APPLIED' },
   p17QueryGateValidation: { validationStatus: 'PASS', passCount: 18, failCount: 0 },
-};
-
-const SAFE_ROLLBACK_INPUTS: RollbackSafetyInputs = {
-  p18Rollback: { passCount: 27, validationStatus: 'PASS' } as unknown as RollbackSafetyInputs['p18Rollback'],
 };
 
 const SAFE_QUERY_GATE_INPUTS: QueryGateSafetyInputs = {
@@ -341,7 +336,6 @@ describe('evaluateProductionDbRisk', () => {
 
 describe('buildProductionMigrationRiskRegister', () => {
   it('produces a deterministic risk register', () => {
-    const artifactReadiness = evaluateArtifactReadiness(ALL_PRESENT_ARTIFACTS);
     const migrationSafety = evaluateMigrationSafety(SAFE_MIGRATION_INPUTS);
     const rollbackSafety = evaluateRollbackSafety({ p18Rollback: { passCount: 27, totalCount: 27 } });
     const queryGateSafety = evaluateQueryGateSafety(SAFE_QUERY_GATE_INPUTS);

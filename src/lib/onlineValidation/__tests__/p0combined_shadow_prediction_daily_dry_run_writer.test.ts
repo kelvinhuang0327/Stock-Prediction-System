@@ -14,10 +14,8 @@ import {
     buildShadowPredictionDryRunArtifact,
     validateShadowPredictionDryRunResult,
     buildShadowPredictionJsonlPreview,
-    summarizeShadowPredictionDryRun,
     buildDefaultDryRunCandidates,
     WRITE_MODE,
-    WRITER_VERSION,
     ShadowPredictionDryRunConfig,
     CandidateProvider,
 } from '../ShadowPredictionDailyDryRunWriter';

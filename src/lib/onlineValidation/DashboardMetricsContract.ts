@@ -35,10 +35,6 @@ const FORBIDDEN_PATTERNS = [
     /\bPRODUCTION_READY\b/i,
 ];
 
-function hasForbiddenClaim(text: string): boolean {
-    return FORBIDDEN_PATTERNS.some(p => p.test(text));
-}
-
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type DashboardReadinessStatus =

@@ -463,7 +463,7 @@ export function evaluateProductionDbRisk(
 // ─── buildProductionMigrationRiskRegister ─────────────────────────────────────
 
 export function buildProductionMigrationRiskRegister(
-  inputs: RiskRegisterInputs
+  _inputs: RiskRegisterInputs
 ): ProductionMigrationRiskRegister {
   const risks: RiskItem[] = [
     {

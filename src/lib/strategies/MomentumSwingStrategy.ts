@@ -1,11 +1,11 @@
-import { Strategy, StockData, StrategyResult, StockQuote, MarketDataPoint } from './types';
+import { Strategy, StockData, StrategyResult, MarketDataPoint } from './types';
 import { calculateAllIndicators } from '../technicalIndicators';
 
 export class MomentumSwingStrategy implements Strategy {
     name = 'Momentum Swing (波段快攻)';
     description = 'Short-term swing trading strategy targeting 3-10 day moves based on technical momentum (MA5/10) and volume.';
 
-    async screen(data: StockData[], marketData?: MarketDataPoint[]): Promise<StrategyResult[]> {
+    async screen(data: StockData[], _marketData?: MarketDataPoint[]): Promise<StrategyResult[]> {
         const results: StrategyResult[] = [];
 
         for (const stock of data) {
@@ -20,7 +20,6 @@ export class MomentumSwingStrategy implements Strategy {
                 macd: true
             });
             const last = indicators[indicators.length - 1];
-            const prev = indicators[indicators.length - 2];
             const currentClose = last.close;
 
             // 1. Trend Alignment (MA5 > MA10 > MA20)

@@ -182,7 +182,6 @@ export function classifyGenericReasonDiagnosis(
   const reasonRaw = caseRow.reasonSnapshotSummary ?? '';
   const reasonNormalized = normalizeReasonText(reasonRaw);
   const factorCount = countFactorTokens(reasonNormalized);
-  const topSignal = normalizeReasonText(caseRow.topSignalOrFactor ?? '');
   const scoringStatus = (caseRow.scoringCompletenessStatus ?? 'UNKNOWN').toUpperCase();
   const bucketConsistency = caseRow.scoreBucketConsistency ?? '';
   const isInconsistentBucket = bucketConsistency === 'INCONSISTENT';

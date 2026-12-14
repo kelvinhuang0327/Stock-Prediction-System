@@ -48,7 +48,6 @@ const SYMBOL_C = "2454";
 const LOGGED_AT_1 = "2026-05-20T04:00:00.000Z";
 const LOGGED_AT_2 = "2026-05-21T04:00:00.000Z";
 const LOGGED_AT_3 = "2026-05-22T04:00:00.000Z";
-const LOGGED_AT_4 = "2026-05-23T04:00:00.000Z";
 
 // ─── Source readiness fixtures ────────────────────────────────────────────────
 

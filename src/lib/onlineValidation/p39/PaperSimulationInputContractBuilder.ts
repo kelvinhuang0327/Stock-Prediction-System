@@ -81,26 +81,6 @@ function buildEligibleSourceInput(
   };
 }
 
-// ─── Blocked Source Builder ───────────────────────────────────────────────────
-
-function buildBlockedSource(
-  entry: SimulationInputReadinessEntry
-): PaperSimulationBlockedSource {
-  const blockedStatus = entry.simulationInputStatus as
-    | "BLOCKED_QUALITY_EVIDENCE"
-    | "BLOCKED_PIT_METADATA"
-    | "BLOCKED_AUTHORIZATION"
-    | "BLOCKED_LAG_EVIDENCE";
-
-  return {
-    sourceName: entry.sourceName,
-    blockedStatus,
-    blockingReasons: entry.blockingReasons,
-    requiredNextEvidence: entry.requiredNextEvidence,
-    forbiddenUse: [...SIMULATION_INPUT_FORBIDDEN_USES],
-  };
-}
-
 // ─── Options ──────────────────────────────────────────────────────────────────
 
 export interface BuildContractOptions {
