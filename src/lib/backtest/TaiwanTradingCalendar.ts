@@ -162,11 +162,6 @@ export const TAIWAN_STATIC_HOLIDAYS_2024_2026: readonly string[] = [
 
 // ─── Internal Helpers ─────────────────────────────────────────────────────────
 
-/** UTC-safe day-of-week check (0=Sun, 6=Sat). */
-function getUTCDayOfWeek(dateStr: string): number {
-  return new Date(dateStr + 'T00:00:00Z').getUTCDay();
-}
-
 /** Count total calendar days between two inclusive YYYY-MM-DD dates. */
 function countCalendarDays(startDate: string, endDate: string): number {
   const start = new Date(startDate + 'T00:00:00Z');
@@ -239,7 +234,6 @@ export function buildTaiwanTradingCalendar(
 
   let weekendExcludedCount = 0;
   let builtInHolidaysHit = 0;
-  let holidayOverrideHit = 0;
   let specialTradingDayHit = 0;
 
   const current = new Date(startDate + 'T00:00:00Z');
@@ -259,11 +253,9 @@ export function buildTaiwanTradingCalendar(
     } else if (isWeekend) {
       weekendExcludedCount++;
     } else if (isHoliday) {
-      if (holidayOverrideSet.has(dateStr) && !builtInHolidaySet.has(dateStr)) {
-        holidayOverrideHit++;
-      } else {
+      // A holiday that comes only from the override list is not a built-in hit.
+      if (builtInHolidaySet.has(dateStr) || !holidayOverrideSet.has(dateStr)) {
         builtInHolidaysHit++;
-        if (holidayOverrideSet.has(dateStr)) holidayOverrideHit++; // also counted as override
       }
     } else {
       tradingDates.push(dateStr);

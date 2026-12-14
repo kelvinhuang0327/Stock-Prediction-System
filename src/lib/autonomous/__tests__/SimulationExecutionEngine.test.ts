@@ -183,7 +183,7 @@ describe('SimulationExecutionEngine — Soft Trigger', () => {
     const snapshot = makeSnapshot({ marketState: 'defensive' });
     const proposals = [makeProposal()];
 
-    const result = await executeSimulationCycle(snapshot, proposals);
+    await executeSimulationCycle(snapshot, proposals);
 
     // Bootstrap mode: with 0 closed trades, at least the top proposal gets a shadow trade
     // Check that proposalCreate was called with a non-rejected state
@@ -205,7 +205,7 @@ describe('SimulationExecutionEngine — Soft Trigger', () => {
       rejectionReason: '倉位過低',
     });
 
-    const result = await executeSimulationCycle(makeSnapshot(), [makeProposal()]);
+    await executeSimulationCycle(makeSnapshot(), [makeProposal()]);
 
     const proposalCall = mockProposalCreate.mock.calls[0][0].data;
     expect(proposalCall.state).toBe('rejected');

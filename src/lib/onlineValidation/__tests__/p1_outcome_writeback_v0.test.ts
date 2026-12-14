@@ -156,7 +156,7 @@ describe('resolveOutcomePriceAsOf', () => {
     it('does NOT call external API — uses only injected provider', async () => {
         let called = false;
         const tracingProvider: PriceProvider = {
-            async getClosePrice(symbol, date) {
+            async getClosePrice() {
                 called = true;
                 return null;
             },

@@ -10,10 +10,9 @@
  * - Preview only — actual append is handled by DailyCorpusAppendDryRunExecutor
  */
 
-import { addTwseTradingDays, CALENDAR_VERSION } from './TwseTradingCalendar';
+import { addTwseTradingDays } from './TwseTradingCalendar';
 import type { DailyRealMarketSnapshotSeed } from './DailyRealMarketSnapshotSeed';
 import type { CorpusEntry } from './SimulationSnapshotCorpusAccumulator';
-import { buildCorpusEntryKey } from './SimulationSnapshotCorpusAccumulator';
 
 export const PREVIEW_VERSION = 'daily-snapshot-append-preview-v0';
 

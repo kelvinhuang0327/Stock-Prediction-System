@@ -214,7 +214,6 @@ describe("T16: sourceTrace auditability", () => {
         monthlyRevenueFacts: makeEligibleMRFacts("p36-consumer-v1"),
       })
     );
-    const keys = Object.keys(snap);
     // sourceTrace appears once (the snapshot-level field) but not the per-source value
     expect(snap.sourceTrace).toBe("ControlledResearchSnapshotBuilder-v0");
     // No extra field carrying the facts.sourceTrace value

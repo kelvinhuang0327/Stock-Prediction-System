@@ -40,10 +40,7 @@ import {
 } from "../api/StockResearchProductSurfaceReadOnlyApiContract";
 
 import type {
-  StockResearchProductSurfaceReadOnlyApiContractValidationResult,
-  StockResearchProductSurfaceReadOnlyApiContractResponse,
   StockResearchProductSurfaceReadOnlyApiContractParams,
-  StockResearchProductSurfaceReadOnlyApiContractGovernanceFlags,
 } from "../api/StockResearchProductSurfaceReadOnlyApiContract";
 
 import type {

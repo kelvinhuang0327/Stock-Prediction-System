@@ -37,7 +37,6 @@ import {
   buildSimulationInputBundleAuditTrail,
   validateSimulationInputBundlePreviewForAuditTrail,
   type SimulationInputBundleAuditTrail,
-  type SimulationInputBundleAuditTrailSourceRow,
 } from "../p69/SimulationInputBundleAuditTrail";
 
 import {

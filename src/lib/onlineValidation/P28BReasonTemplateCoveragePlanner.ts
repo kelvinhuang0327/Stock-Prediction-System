@@ -162,8 +162,6 @@ export function buildRendererRepairPlan(
     ) ?? false;
 
   const techScoreIsZero = (snapshot.scoreSnapshot?.technicalScore ?? 0) === 0;
-  const hasTechScorePassthrough =
-    snapshot.scoreSnapshot !== undefined && !techScoreIsZero;
 
   // TR-01 + TR-02: scoreSnapshot zero label fix
   if (isGenericSingleToken && factorCount > 0 && techScoreIsZero && techDir !== "中性") {

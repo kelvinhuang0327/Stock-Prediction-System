@@ -101,7 +101,7 @@ class TWSEMISApiClient {
                 // Returning null causes 404 in the API route.
                 // Let's make the API route handle the fallback.
                 return null;
-            } catch (e) {
+            } catch {
                 return null;
             }
         }

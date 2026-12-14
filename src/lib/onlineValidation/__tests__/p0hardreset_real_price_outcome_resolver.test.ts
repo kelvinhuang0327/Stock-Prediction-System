@@ -75,7 +75,6 @@ const TEST_DB: Record<string, number> = {
 };
 
 const TODAY_PAST = '2025-01-01'; // a past date so all 2024 outcomes are resolved
-const TODAY_NEAR = '2024-06-12'; // between 5D and 20D outcomes
 
 // ─── resolveEntryPrice tests ─────────────────────────────────────────────────
 

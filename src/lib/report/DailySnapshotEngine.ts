@@ -8,7 +8,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { generateDailyReport, type DailyReport, type CandidateDetail } from './DailyReportEngine';
-import { runScreen, type ScreenCandidate } from '@/lib/screen/StrategyScreenEngine';
+import { runScreen } from '@/lib/screen/StrategyScreenEngine';
 import { fuseBatch } from '@/lib/alpha/SignalFusionEngine';
 
 // ─── Types ───────────────────────────────────────────────────────

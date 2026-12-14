@@ -28,7 +28,7 @@ const rawData = [
     { date: '12/01', foreign: -1200, trust: 50, dealer: -150, holders400: 66.1, holders1000: 53.1 },
 ];
 
-export function InstitutionalChips({ symbol }: { symbol: string }) {
+export function InstitutionalChips(_props: { symbol: string }) {
     const [viewMode, setViewMode] = useState<'daily' | 'cumulative' | 'insider'>('daily');
 
     const processedData = useMemo(() => {

@@ -15,7 +15,6 @@
  * - No in-sample performance conclusions
  */
 
-import { TRACKER_VERSION } from './LedgerOutcomeWindowTracker';
 
 // ─── Version ──────────────────────────────────────────────────────
 

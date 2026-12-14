@@ -11,7 +11,6 @@ import {
     summarizeOutcomeBackfillRehearsal,
     validateOutcomeBackfillRehearsal,
     OUTCOME_BACKFILL_REHEARSAL_VERSION,
-    type RehearsalOutcomeSnapshot,
 } from '../OutcomeBackfillRehearsalEngine';
 import {
     selectOutcomeBackfillCandidates,

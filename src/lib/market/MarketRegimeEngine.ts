@@ -274,8 +274,8 @@ export async function detectRegimeForPeriod(
         select: { date: true, value: true },
     });
 
-    // Also fetch prior data for MA lookback
-    const priorRows = await prisma.marketIndex.findMany({
+    // Also fetch prior data for MA lookback (not yet used by the period calculation)
+    const _priorRows = await prisma.marketIndex.findMany({
         where: {
             name: 'TAIEX',
             date: { lt: startDate },
@@ -285,7 +285,6 @@ export async function detectRegimeForPeriod(
         take: 200,
     });
 
-    const allPrices = [...priorRows.map(r => r.value), ...rows.map(r => r.value)];
     const periodPrices = rows.map(r => r.value);
     const dataPoints = rows.length;
     const firstDate = rows.length > 0 ? rows[0].date : null;

@@ -25,7 +25,6 @@ import {
   SourceReadinessFacts,
   SIMULATION_INPUT_FORBIDDEN_USES,
   SIMULATION_INPUT_FORBIDDEN_FIELDS,
-  SIMULATION_INPUT_READINESS_DISCLAIMER,
   ALL_SOURCE_NAMES,
 } from "../p38/SimulationInputReadinessTypes";
 
@@ -510,7 +509,6 @@ describe("P38 — Group 10: Field integrity and forbidden field scan", () => {
   it("10.2 no buy/sell/hold as entry property keys", () => {
     const matrix = buildSimulationInputReadinessMatrix(ALL_SOURCES_FACTS);
     for (const entry of matrix.entries) {
-      const entryStr = JSON.stringify(entry);
       // Property keys must not contain buy/sell/hold as field names
       const entryKeys = Object.keys(entry);
       expect(entryKeys).not.toContain("buy");

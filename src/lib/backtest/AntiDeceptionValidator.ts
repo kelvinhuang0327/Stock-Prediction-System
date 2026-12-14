@@ -10,7 +10,7 @@
  * 6. Sharpe > 3 (幾乎不可能在真實市場達到)
  */
 
-import type { PerformanceMetrics, BacktestResult } from './StrategyBacktestEngine';
+import type { BacktestResult } from './StrategyBacktestEngine';
 
 export interface ValidationWarning {
   level: 'critical' | 'warning' | 'info';

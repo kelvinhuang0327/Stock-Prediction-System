@@ -19,7 +19,6 @@ import {
   InvalidDateKeyError,
   type RegimeResultRow,
   type PrismaClientLike,
-  type RegimeContextCoverageSummary,
 } from '@/lib/backtest/RegimeContextLoader';
 import { buildWalkForwardSkeleton } from '@/lib/backtest/WalkForwardEngine';
 import type { PersistedRegimeContext } from '@/lib/marketRegimeResult';
@@ -201,7 +200,6 @@ describe('T-05C loadRegimeContextMap', () => {
   });
 
   test('18. does not write to DB (findMany only — no create/update/delete)', async () => {
-    const client = makeMockClient([]);
     // The mock client has only findMany. If any write method were called it would throw.
     const writeAttempt: Record<string, unknown> = {};
     const guardedClient: PrismaClientLike = {
@@ -325,7 +323,6 @@ describe('T-05C validateRegimeContextCoverage', () => {
   });
 
   test('27. returns WARN when coverage is 50-89%', () => {
-    const allDays = ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08'];
     const partialDays = ['2026-05-04', '2026-05-05', '2026-05-06']; // 3/5 = 60%
     const map = makeContextMap(partialDays);
     const result = validateRegimeContextCoverage('2026-05-04', '2026-05-08', map);
@@ -334,7 +331,6 @@ describe('T-05C validateRegimeContextCoverage', () => {
   });
 
   test('28. returns FAIL when coverage < 50%', () => {
-    const allDays = ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08'];
     const partialDays = ['2026-05-04']; // 1/5 = 20%
     const map = makeContextMap(partialDays);
     const result = validateRegimeContextCoverage('2026-05-04', '2026-05-08', map);
@@ -358,7 +354,6 @@ describe('T-05C validateRegimeContextCoverage', () => {
   });
 
   test('31. missingContextCount = expectedDateCount - availableContextCount', () => {
-    const allDays = ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08'];
     const available = ['2026-05-04', '2026-05-06'];
     const map = makeContextMap(available);
     const result = validateRegimeContextCoverage('2026-05-04', '2026-05-08', map);

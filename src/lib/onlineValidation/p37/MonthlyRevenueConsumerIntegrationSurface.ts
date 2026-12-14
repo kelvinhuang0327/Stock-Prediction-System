@@ -28,7 +28,6 @@ import {
 import {
   type ConsumerBatchReadinessResult,
   type ConsumerReadinessClassification,
-  type MonthlyRevenueConsumerInputRow,
 } from "../p36/MonthlyRevenueControlledConsumerReadiness";
 
 // ─── Integration Surface Version ─────────────────────────────────────────────
