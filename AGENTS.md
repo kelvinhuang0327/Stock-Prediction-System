@@ -20,7 +20,7 @@
 - Test gate：`npx jest src/lib/onlineValidation/__tests__ --no-coverage --forceExit`，`src/lib/research/__tests__`、`src/lib/simulation/__tests__` 同法
 - Python：`pip install pytest numpy pandas`，`scripts/ci/build-test-db.sh prisma/dev.db` 後跑 `pytest tests/ -v --tb=short`
 - Build：`npm run build`
-- E2E：PR 只跑 Chromium：`npx playwright install --with-deps chromium`，`npm run build`，再 `DATABASE_URL=file:./prisma/dev.test.db npm run test:e2e -- --project=chromium`；push 時才跑 `chromium firefox webkit` 三個 project
+- E2E：PR 只跑 Chromium：`scripts/ci/build-test-db.sh prisma/dev.test.db`，`npx playwright install --with-deps chromium`，再 `DATABASE_URL=file:./prisma/dev.test.db npm run test:e2e -- --project=chromium`；push 時才跑 `chromium firefox webkit` 三個 project；Playwright 以 `npm run dev` 起站，不需 `npm run build`
 
 ## 必知事項
 

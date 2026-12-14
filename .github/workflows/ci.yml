@@ -128,9 +128,8 @@ jobs:
           git status --porcelain
           test -z "$(git status --porcelain)"
 
-  # build consumes nothing from lint or test-node (no artifacts, no job
-  # outputs), so it starts with them instead of queuing behind them; a lint or
-  # test failure still fails the run. Only e2e waits on build.
+  # No job waits on another: none consumes another's artifacts or outputs, so
+  # each starts at once and any failure still fails the run.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -148,9 +147,10 @@ jobs:
       - name: Build application
         run: npm run build
 
+  # Playwright's webServer runs `npm run dev` (prisma generate + next dev), so
+  # e2e never uses a production build and does not wait on the build job.
   e2e:
     runs-on: ubuntu-latest
-    needs: [build]
     env:
       # PRs run chromium only for fast feedback; pushes (main/develop) run every browser.
       PW_BROWSERS: ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium firefox webkit' }}
@@ -171,9 +171,6 @@ jobs:
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps $PW_BROWSERS
-      
-      - name: Build application
-        run: npm run build
       
       - name: Run Playwright tests
         run: npm run test:e2e -- $(printf -- '--project=%s ' $PW_BROWSERS)
