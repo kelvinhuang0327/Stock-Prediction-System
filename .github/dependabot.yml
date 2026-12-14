@@ -10,6 +10,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
+    ignore:
+      # @types/node must match the Node major CI runs (actions/setup-node
+      # node-version 22). A newer major types APIs the runtime lacks.
+      # Bump it together with node-version in the workflows.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns: ["*"]
