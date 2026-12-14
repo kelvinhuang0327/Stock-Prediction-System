@@ -494,7 +494,7 @@ export interface P24ExecutionApprovalRequest {
   note: string;
 }
 
-export function buildP24ExecutionApprovalRequest(inputs: {
+export function buildP24ExecutionApprovalRequest(_inputs: {
   requestedBy?: string;
   targetTable?: string;
 }): P24ExecutionApprovalRequest {

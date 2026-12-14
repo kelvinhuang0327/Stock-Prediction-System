@@ -16,7 +16,6 @@ import {
   compareScoreSnapshot,
   compareSignalSnapshot,
   compareReasonSnapshot,
-  compareFactorSnapshot,
   classifyPitImpactChange,
   summarizePitImpactComparison,
   scanForbiddenClaims,

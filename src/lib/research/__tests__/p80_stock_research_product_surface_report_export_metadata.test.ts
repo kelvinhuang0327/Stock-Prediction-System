@@ -39,10 +39,8 @@ import {
 } from "../export/StockResearchProductSurfaceReportExportMetadata";
 
 import type {
-  StockResearchProductSurfaceReportExportMetadataValidationResult,
   StockResearchProductSurfaceReportExportMetadataEnvelope,
   StockResearchProductSurfaceReportExportMetadataParams,
-  StockResearchProductSurfaceReportExportMetadataRecord,
 } from "../export/StockResearchProductSurfaceReportExportMetadata";
 
 import type {

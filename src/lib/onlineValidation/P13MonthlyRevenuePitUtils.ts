@@ -325,7 +325,7 @@ export function inferMonthlyRevenueReleaseDate(
  */
 export function validateMonthlyRevenueReleaseDate(
   record: MonthlyRevenueRecord,
-  options?: { asOfDate?: string }
+  _options?: { asOfDate?: string }
 ): ReleaseDateValidation {
   const errors: string[] = [];
   const warnings: string[] = [];

@@ -26,7 +26,6 @@
 import {
   renderReasonFromCorpusSnapshot,
   buildDataCoverageNote,
-  CORPUS_REASON_RENDERER_VERSION,
 } from './P26ACorpusReasonRenderer';
 
 // ─── Types ────────────────────────────────────────────────────────────────────

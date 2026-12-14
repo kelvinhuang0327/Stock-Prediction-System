@@ -21,11 +21,10 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { reviewCase, type WalkthroughCaseInput } from '../P5WalkthroughReviewUtils';
+import { reviewCase } from '../P5WalkthroughReviewUtils';
 import { corpusRowToWalkthroughCaseInput, type CorpusRow } from '../P26ACorpusRowAdapter';
 import {
   renderReasonFromCorpusSnapshot,
-  detectMixedSignal,
   CORPUS_REASON_RENDERER_VERSION,
 } from '../P26ACorpusReasonRenderer';
 import {
@@ -392,12 +391,6 @@ describe('P28D PART D: P3/P19 corpus regression sweep', () => {
     // Every 50th
     for (let i = 0; i < totalCount; i += 50) sampled.add(i);
     return Array.from(sampled).sort((a, b) => a - b).map(i => lines[i]).filter(Boolean);
-  }
-
-  function parseCorpus(filePath: string) {
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    const lines = raw.trim().split('\n').filter(l => l.trim().length > 0);
-    return { lines, count: lines.length };
   }
 
   type SweepResult = {

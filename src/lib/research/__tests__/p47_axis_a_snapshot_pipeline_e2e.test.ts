@@ -65,7 +65,6 @@ import {
   SNAPSHOT_LOG_WRITER_VERSION as IDX_LOG_WRITER_VERSION,
   SNAPSHOT_LOG_COLLECTOR_VERSION as IDX_LOG_COLLECTOR_VERSION,
   readSnapshot as idxReadSnapshot,
-  formatSnapshotReadout as idxFormatSnapshotReadout,
   emitSnapshot as idxEmitSnapshot,
   serializeEmitResult as idxSerializeEmitResult,
   createSnapshotLogCollector as idxCreateSnapshotLogCollector,

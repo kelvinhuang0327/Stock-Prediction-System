@@ -32,14 +32,12 @@ import {
     UniverseEntry,
     CandidateProvider,
     REPLAY_WRITER_VERSION,
-    CORPUS_RUN_ID_PREFIX,
     OUTPUT_CORPUS_FILENAME,
     FROZEN_CORPUS_FILENAME,
 } from '../ShadowPredictionHistoricalReplayWriter';
 
 import {
     RawResearchCandidate,
-    SourceDateBasis,
 } from '../ShadowPredictionLogContract';
 
 import { ResolverOptions } from '../RealPriceOutcomeResolver';
@@ -239,7 +237,7 @@ describe('ShadowPredictionHistoricalReplayWriter', () => {
     });
 
     it('runHistoricalReplayShadowWrite: all 3 horizons produce corpus lines', async () => {
-        const result = await runHistoricalReplayShadowWrite(baseConfig);
+        await runHistoricalReplayShadowWrite(baseConfig);
         const outputPath = path.join(tmpDir, OUTPUT_CORPUS_FILENAME);
         const lines = fs.readFileSync(outputPath, 'utf8')
             .split('\n')

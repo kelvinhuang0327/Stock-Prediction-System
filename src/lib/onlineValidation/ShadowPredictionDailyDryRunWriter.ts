@@ -133,8 +133,6 @@ export function buildDefaultDryRunCandidates(
     maxCandidates: number,
     universeTier: UniverseTier,
 ): RawResearchCandidate[] {
-    const sourceDate = asOfDate; // sourceDateBasis is <= asOfDate
-
     const mvpCandidates: RawResearchCandidate[] = [
         {
             symbol: '2330',

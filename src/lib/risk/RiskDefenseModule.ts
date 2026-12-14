@@ -5,7 +5,6 @@
  * to protect capital and ensure "living long" in the market.
  */
 
-import { StockQuote } from '../strategies/types';
 
 export type StopLossLevel = 'L1_EMERGENCY' | 'L2_ATR' | 'L3_TRAILING' | 'L4_TIME';
 

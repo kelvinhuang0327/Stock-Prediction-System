@@ -22,7 +22,6 @@ import {
   validateMonthlyRevenueConsumerPayload,
   summarizeMonthlyRevenueConsumerPayload,
   INTEGRATION_SURFACE_VERSION,
-  INTEGRATION_SURFACE_DISCLAIMER,
   type MonthlyRevenueConsumerPayload,
   type MonthlyRevenueConsumerPayloadRow,
 } from "../p37/MonthlyRevenueConsumerIntegrationSurface";
@@ -53,7 +52,7 @@ function makeRow(overrides: Partial<MonthlyRevenueConsumerInputRow> = {}): Month
   };
 }
 
-function makeBatchResult(overrides = {}) {
+function makeBatchResult() {
   return evaluateBatchConsumerReadiness([makeRow()]);
 }
 

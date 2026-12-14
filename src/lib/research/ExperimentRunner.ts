@@ -248,12 +248,6 @@ function checkExecutability(
 
   // For BLOCKED experiments, check if blockers are resolved
   if (experiment.status === 'BLOCKED' && experiment.blockers.length > 0) {
-    // Check specific blockers against gaps report
-    const activeHighGaps = gapsReport.topGaps.filter((g) => g.priority === 'HIGH');
-    const hasActiveBlocker = experiment.blockers.some((blocker) =>
-      activeHighGaps.some((gap) => blocker.includes(gap.reason.slice(0, 20))),
-    );
-
     // For regime experiment, check DailyMarketSnapshot specifically
     if (experiment.id === 'regime-history-coverage') {
       const regimeGap = gapsReport.topGaps.find((g) => g.key === 'gap:no_regime_history');

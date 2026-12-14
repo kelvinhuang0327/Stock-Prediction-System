@@ -150,7 +150,7 @@ export class RealTimeService {
                 bidAskImbalance: imbalance,
                 isWhale
             };
-        } catch (e) {
+        } catch {
             return null;
         }
     }

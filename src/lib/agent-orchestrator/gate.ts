@@ -69,7 +69,7 @@ export async function evaluateGate(input: GateInput): Promise<TaskResult> {
         missingOutputs.push('native_report:' + reportPath);
       }
     }
-  } catch (err) {
+  } catch {
     // Ignore ingestability check failures — they should not crash gate evaluation
   }
 

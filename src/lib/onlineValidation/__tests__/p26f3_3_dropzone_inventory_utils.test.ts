@@ -4,7 +4,6 @@ import * as path from 'path';
 import {
   inventoryDropzone,
   summarizeInventory,
-  DropzoneInventory,
 } from '../P26F33DropzoneInventoryUtils';
 
 function makeTmpDir(): string {

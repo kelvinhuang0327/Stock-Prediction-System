@@ -12,7 +12,6 @@
 import {
   MONTHLY_REVENUE_DRY_RUN_CONTRACT_VERSION,
   MONTHLY_REVENUE_DRY_RUN_CONTRACT_DISCLAIMER,
-  MONTHLY_REVENUE_DRY_RUN_CONTRACT,
 } from './MonthlyRevenueDryRunContract';
 
 // ─── Types ────────────────────────────────────────────────────────────────────

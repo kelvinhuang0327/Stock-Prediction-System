@@ -204,7 +204,6 @@ describe("P29E-T10: output schema forbids production claim fields", () => {
 // ── Test 11: fixture contains no forbidden claim terms ───────────────────────
 describe("P29E-T11: fixture contains no forbidden claim terms", () => {
   const fixture = generateP29EFixture();
-  const fixtureStr = JSON.stringify(fixture.output);
 
   // These terms must not appear as data claims in the output
   const forbiddenTerms = [

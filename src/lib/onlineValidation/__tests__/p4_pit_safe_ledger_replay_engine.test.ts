@@ -15,7 +15,6 @@ import {
 import {
     buildReplayDataset,
     ReplayDataset,
-    ReplayRecord,
     BuildReplayDatasetInput,
 } from '../LedgerReplayDatasetBuilder';
 

@@ -5,7 +5,6 @@ import {
   isP26F2CandidateDateVisibilityGate,
   getP26F2InferredCandidateReleaseDate,
   validateP26F2ContractCompleteness,
-  P26F2_RELEASE_DATE_RULE_CONTRACT_VERSION,
 } from '../P26F2MonthlyRevenueReleaseDateRuleContractUtils';
 import * as fs from 'fs';
 import * as path from 'path';

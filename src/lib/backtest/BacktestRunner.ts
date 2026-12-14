@@ -39,7 +39,6 @@ export class BacktestRunner {
 
         while (currentDate <= endDate) {
             const dateStr = currentDate.toISOString().split('T')[0];
-            const asOfDate = dateStr.replace(/-/g, '');
             console.log(`Processing Date: ${dateStr}`);
 
             // 1. Fetch Candidates using Screening Service (Optimized with Database Cache)

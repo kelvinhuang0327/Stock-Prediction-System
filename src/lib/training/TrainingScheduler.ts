@@ -48,9 +48,6 @@ import type {
 /** Guard: if max active insights exceeds this, block new task publishing. */
 const MAX_ACTIVE_INSIGHTS = 6;
 
-/** Guard: if any single insightType count exceeds this, skip that source. */
-const MAX_SAME_TYPE_INSIGHTS = 2;
-
 // ─── Status store (in-process, survives ticks) ────────────────────────────────
 
 const layerStatusStore: Map<TrainingLayer, LayerStatus> = new Map();

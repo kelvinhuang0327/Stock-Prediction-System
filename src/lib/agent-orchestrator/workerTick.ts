@@ -19,12 +19,11 @@ import { toFinalStatus, updateTaskRecord, writeTaskCompletionArtifacts } from '.
 import { attemptAutoCommit } from './autoCommit';
 import { processCompletedOptimizationTaskFromFS } from '../autonomous/InsightIntegrationLayer';
 import { evaluateExecutionPolicy, getPolicySkipMessage, type LlmCallerContext } from './llmExecutionPolicy';
-import { logProviderPreflight } from './llmUsageLogger';
 import { evaluateLaneGuard, resolveTaskLane, writeLaneHeartbeat, writeLaneLockFile, writeSchedulerHeartbeatFile } from './laneGuard';
 import { getSystemHealthStatus, emitHealthWarningIfDegraded } from './systemHealth';
 import { shouldWarnOnWorkerRun, logGuardDecision } from './systemHealthGuard';
 import type { ProviderCooldownState, SchedulerLane, TaskContract, TaskResult, WorkerTickOutcome } from './types';
-import { DEFAULT_LANE, SCHEDULER_LANES } from './types';
+import { DEFAULT_LANE } from './types';
 
 interface WorkerTickOptions {
   force?: boolean;
@@ -33,12 +32,6 @@ interface WorkerTickOptions {
 
 function buildRunId(): string {
   return `worker-${Date.now()}`;
-}
-
-function isStale(lastOutputAt: string | null, thresholdMinutes: number): boolean {
-  if (!lastOutputAt) return false;
-  const ageMs = Date.now() - new Date(lastOutputAt).getTime();
-  return ageMs > thresholdMinutes * 60_000;
 }
 
 function getRateLimitCooldownMinutes(): number {

@@ -2,7 +2,7 @@
 // DISCLAIMER: Does not constitute investment advice.
 // READ-ONLY. No DB write. No corpus write. No external API. No Math.random.
 
-import { P26F3_2_ACCEPTED_FORMATS, P26F3_2_FORBIDDEN_FIELDS, P26F3_2_CLASSIFICATIONS } from "./P26F32ManualSourceAcquisitionContractUtils";
+import { P26F3_2_FORBIDDEN_FIELDS, P26F3_2_CLASSIFICATIONS } from "./P26F32ManualSourceAcquisitionContractUtils";
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';

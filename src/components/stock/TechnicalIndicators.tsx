@@ -44,7 +44,7 @@ const getTrendIcon = (signal: SignalType) => {
     return <Minus className="w-3 h-3" />;
 };
 
-export function TechnicalIndicators({ symbol, data }: { symbol: string, data?: StockDataPoint[] }) {
+export function TechnicalIndicators({ data }: { symbol: string, data?: StockDataPoint[] }) {
     const indicators = useMemo(() => {
         if (!data || data.length === 0) return [];
 
@@ -113,7 +113,7 @@ export function TechnicalIndicators({ symbol, data }: { symbol: string, data?: S
                 numValue: latest.cci
             }
         ];
-    }, [symbol, data]);
+    }, [data]);
 
     const bullishCount = indicators.filter(i => i.signal === 'Bullish' || i.signal === 'Buy').length;
     const bearishCount = indicators.filter(i => i.signal === 'Bearish' || i.signal === 'Sell').length;

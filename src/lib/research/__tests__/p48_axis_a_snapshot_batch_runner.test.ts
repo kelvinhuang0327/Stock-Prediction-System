@@ -12,7 +12,6 @@
 import {
   SNAPSHOT_BATCH_RUNNER_VERSION,
   runSnapshotBatch,
-  type SnapshotBatchRunInput,
   type SnapshotBatchRunResult,
 } from "@/lib/research/snapshot/v0/SnapshotBatchRunner";
 

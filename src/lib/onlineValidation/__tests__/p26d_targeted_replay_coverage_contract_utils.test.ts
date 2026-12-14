@@ -93,7 +93,7 @@ describe("P26DTargetedReplayCoverageContractUtils", () => {
   });
 
   test("All dimension entries have readOnly=true and entersAlphaScore=false", () => {
-    for (const [key, dim] of Object.entries(P26D_COVERAGE_DIMENSIONS)) {
+    for (const dim of Object.values(P26D_COVERAGE_DIMENSIONS)) {
       expect((dim as { readOnly: boolean }).readOnly).toBe(true);
       expect((dim as { entersAlphaScore: boolean }).entersAlphaScore).toBe(false);
     }

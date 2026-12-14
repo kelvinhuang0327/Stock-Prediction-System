@@ -16,7 +16,6 @@
 
 import {
     renderReasonFromCorpusSnapshot,
-    isSingleTokenGenericReason,
     detectMixedSignal,
     buildMixedSignalNote,
     CORPUS_REASON_RENDERER_VERSION,

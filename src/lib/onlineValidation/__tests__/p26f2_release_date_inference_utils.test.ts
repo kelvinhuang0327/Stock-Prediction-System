@@ -7,7 +7,6 @@ import {
   validateReleaseDateCandidateIsDryRunOnly,
   validateReleaseDateCandidateDoesNotOverwriteExisting,
   summarizeReleaseDatePopulationBatch,
-  normalizeMonthlyRevenueRowForReleaseDate,
 } from '../P26F2MonthlyRevenueReleaseDateInferenceUtils';
 import * as fs from 'fs';
 import * as path from 'path';

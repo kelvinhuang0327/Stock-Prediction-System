@@ -10,7 +10,6 @@ import {
     validateThirdDateSnapshotBatch,
     THIRD_DATE_AS_OF_DATE,
     THIRD_DATE_SIMULATION_RUN_ID,
-    THIRD_DATE_REVIEW_DATE,
 } from '../ThirdDateSnapshotBatchFactory';
 
 const P5_RUN_ID = 'p5-replay-simulation-20260511-001';

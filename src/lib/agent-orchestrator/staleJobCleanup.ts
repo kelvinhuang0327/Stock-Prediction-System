@@ -17,7 +17,7 @@
  */
 
 import nodePath from 'node:path';
-import { fileExists, nowIso, readJsonFile, writeJsonFile } from './common';
+import { nowIso, readJsonFile, writeJsonFile } from './common';
 import {
   buildLaneLockFile,
   buildSchedulerHeartbeatFile,

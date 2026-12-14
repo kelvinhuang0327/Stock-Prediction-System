@@ -8,7 +8,6 @@ import {
     validateDailyRealMarketSnapshotSeed,
     SEED_VERSION,
     VALID_HORIZONS,
-    VALID_SOURCE_MODES,
 } from '../DailyRealMarketSnapshotSeed';
 
 const VALID_TRADING_DAY = '2026-05-15'; // Friday, not a holiday

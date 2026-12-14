@@ -165,7 +165,7 @@ export async function runScreen(params: ScreenParams = {}): Promise<ScreenResult
     let fusionResults: FusionResult[];
     try {
         fusionResults = await fuseBatch(batchSymbols, asOf);
-    } catch (err) {
+    } catch {
         limitations.push('SignalFusionEngine 執行失敗');
         return emptyResult(regime, limitations, 'SignalFusionEngine batch 失敗');
     }

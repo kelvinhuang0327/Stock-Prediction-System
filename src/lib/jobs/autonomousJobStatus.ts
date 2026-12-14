@@ -35,7 +35,7 @@ function coerceRunMode(value: string | null | undefined): JobRunMode | null {
   return null;
 }
 
-function describeRunStatus(status: JobHealthRow['status'], missed: boolean): JobHealthRow['status'] {
+function describeRunStatus(status: JobHealthRow['status']): JobHealthRow['status'] {
   if (status === 'never-ran') return 'never-ran';
   if (status === 'running') return 'running';
   if (status === 'success') return 'success';
@@ -79,7 +79,7 @@ export async function getAutonomousJobsStatus(now = new Date()): Promise<Autonom
       triggerSource: coerceTriggerSource(windowRun?.triggerSource ?? currentRun?.triggerSource),
       runMode: coerceRunMode(windowRun?.runMode ?? currentRun?.runMode),
       lastErrorMessage: windowRun?.errorMessage ?? currentRun?.errorMessage ?? null,
-      status: describeRunStatus(status, missed),
+      status: describeRunStatus(status),
       healthStatus: healthByJob.get(jobName)?.healthStatus ?? 'never-ran',
       healthReason: healthByJob.get(jobName)?.healthReason ?? 'No health data available.',
       lastSuccessfulRunAt: healthByJob.get(jobName)?.lastSuccessfulRunAt ?? null,

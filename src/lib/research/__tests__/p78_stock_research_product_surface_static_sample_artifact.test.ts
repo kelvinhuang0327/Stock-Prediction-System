@@ -27,9 +27,6 @@ import {
 } from "../composition/StockResearchProductSurfaceStaticSampleArtifact";
 
 import type {
-  StockResearchProductSurfaceStaticSampleArtifactValidationResult,
-  StockResearchProductSurfaceStaticSampleArtifactBlock,
-  StockResearchProductSurfaceStaticSampleArtifactSummary,
   StockResearchProductSurfaceStaticSampleArtifactResponse,
   StockResearchProductSurfaceStaticSampleArtifactParams,
 } from "../composition/StockResearchProductSurfaceStaticSampleArtifact";

@@ -16,12 +16,9 @@ import { resolve } from 'path';
 import {
   reviewCase,
   type WalkthroughCaseInput,
-  type CaseReviewResult,
 } from '../P5WalkthroughReviewUtils';
 import {
-  renderReasonFromCorpusSnapshot,
   isSingleTokenGenericReason,
-  buildDataCoverageNote,
   CORPUS_REASON_RENDERER_VERSION,
 } from '../P26ACorpusReasonRenderer';
 

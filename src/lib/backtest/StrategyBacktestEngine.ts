@@ -409,11 +409,6 @@ export function runBacktest(
     });
   }
 
-  // Final equity
-  const finalEquity = equityCurve.length > 0
-    ? equityCurve[equityCurve.length - 1].equity
-    : config.initialCapital;
-
   // === Calculate Metrics ===
   const metrics = calculateMetrics(
     trades,

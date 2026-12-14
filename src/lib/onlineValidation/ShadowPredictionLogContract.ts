@@ -171,10 +171,6 @@ function containsForbiddenClaim(value: string): boolean {
 
 // ─── Utilities ────────────────────────────────────────────────────
 
-function nowIso(): string {
-    return new Date().toISOString();
-}
-
 function resolveGeneratedAt(generatedAt: string | undefined, asOfDate: string): string {
     if (generatedAt) {
         return generatedAt;

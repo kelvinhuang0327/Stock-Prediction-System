@@ -25,7 +25,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import {
-    sanitizeResearchCandidateForShadowLog,
     buildShadowPredictionLogBatch,
     RawResearchCandidate,
     SourceDateBasis,
@@ -45,8 +44,6 @@ import {
     resolveEntryPrice,
     resolveOutcomePrice,
     ResolverOptions,
-    ResolvedEntryPrice,
-    ResolvedOutcomePrice,
 } from './RealPriceOutcomeResolver';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
@@ -193,7 +190,7 @@ export interface CandidateProvider {
  * Scores are set to 0/neutral to avoid performance claims.
  */
 export class DefaultStockQuoteCandidateProvider implements CandidateProvider {
-    async getCandidates(symbol: string, asOfDate: string): Promise<RawResearchCandidate> {
+    async getCandidates(symbol: string, _asOfDate: string): Promise<RawResearchCandidate> {
         return {
             symbol,
             name: symbol, // use symbol as name when no stock name available

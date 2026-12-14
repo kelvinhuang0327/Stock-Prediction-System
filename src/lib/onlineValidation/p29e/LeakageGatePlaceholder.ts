@@ -23,7 +23,6 @@
 
 import {
   PaperSimulationOutput,
-  FORBIDDEN_OUTPUT_FIELDS,
   assertNoForbiddenFields,
   LeakageGateStatus,
 } from "./PaperSimulationOutputSchema";

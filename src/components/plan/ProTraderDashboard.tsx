@@ -6,11 +6,9 @@ import {
     Target,
     Ban,
     TrendingUp,
-    TrendingDown,
-    AlertTriangle,
     Eye,
     Brain,
-    Gamepad2 // For Simulation Icon
+    Gamepad2,
 } from 'lucide-react';
 import { ScreeningResult } from '@/lib/services/StrategyScreeningService';
 import { ProTraderSimulation } from './ProTraderSimulation';
@@ -32,10 +30,9 @@ interface ProTraderProps {
 type TradePhase = 'RECON' | 'EXPANSION' | 'HARVEST' | 'DEFENSE';
 type TradeStyle = 'SHORT' | 'SWING' | 'TREND';
 
-export function ProTraderDashboard({ marketStatus, candidates, onClose }: ProTraderProps) {
+export function ProTraderDashboard({ marketStatus, candidates }: ProTraderProps) {
     // User Inputs
     const [capital, setCapital] = useState<number>(1000000); // Default 1M
-    const [duration, setDuration] = useState<string>('3個月');
     const [maxDrawdown, setMaxDrawdown] = useState<number>(10); // 10%
     const [style, setStyle] = useState<TradeStyle>('TREND');
 

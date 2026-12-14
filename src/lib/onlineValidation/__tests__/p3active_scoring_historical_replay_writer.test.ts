@@ -23,7 +23,6 @@ import * as os from 'os';
 import {
     buildHistoricalReplayConfig,
     runHistoricalReplayShadowWrite,
-    HistoricalReplayConfig,
     AsOfDateCandidate,
     UniverseEntry,
     OUTPUT_CORPUS_FILENAME,

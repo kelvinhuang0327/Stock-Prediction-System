@@ -37,7 +37,6 @@ import {
   classifyTier,
   computeGatingDecisions,
   runTieredGuardrail,
-  GUARDRAIL_MIN_CONFIDENCE,
   GUARDRAIL_GLOBAL_CAP,
   TIER_SOFT_MAX,
   TIER_STRONG_MAX,

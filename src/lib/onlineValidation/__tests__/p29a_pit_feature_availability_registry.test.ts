@@ -142,7 +142,7 @@ describe('P29A PIT Feature Availability Registry v1', () => {
         // (FinancialReport has gateField=null but pitDateField is documented as 'NOT IMPLEMENTED')
         // We accept if the registry has a note explaining why
         const registryText = loadText('p29a_pit_feature_availability_registry_v1.json');
-        for (const name of missing) {
+        for (const _name of missing) {
             // If field is null, the JSON text should contain 'NOT IMPLEMENTED' near the source
             expect(registryText).toContain('NOT IMPLEMENTED');
         }

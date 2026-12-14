@@ -347,7 +347,6 @@ export function checkFeatureMode(
   };
 
   const fullMissing = req.full.filter(id => !isUsable(id));
-  const limitedMissing = req.limited.filter(id => !isUsable(id));
   const criticalMissing = req.unavailable_without.filter(id => !isUsable(id));
 
   if (criticalMissing.length > 0) {

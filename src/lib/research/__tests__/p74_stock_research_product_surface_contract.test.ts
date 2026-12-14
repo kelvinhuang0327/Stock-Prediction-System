@@ -32,11 +32,7 @@ import {
   buildStockResearchProductSurfaceResponse,
 } from "@/lib/research/composition/StockResearchProductSurfaceContract";
 import type {
-  StockResearchProductSurfaceContractValidationResult,
-  StockResearchProductSurfaceSection,
-  StockResearchProductSurfaceSummary,
   StockResearchProductSurfaceResponse,
-  StockResearchProductSurfaceContractParams,
 } from "@/lib/research/composition/StockResearchProductSurfaceContract";
 
 // ─── Source Text ──────────────────────────────────────────────────────────────
