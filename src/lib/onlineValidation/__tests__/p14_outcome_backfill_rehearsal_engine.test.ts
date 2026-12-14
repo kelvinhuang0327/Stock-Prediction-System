@@ -18,7 +18,7 @@ import {
 } from '../OutcomeBackfillCandidateSelector';
 import { parseSnapshotCorpusJsonl } from '../SimulationSnapshotCorpusAccumulator';
 
-const CORPUS_PATH = path.resolve(process.cwd(), 'outputs/online_validation/simulation_snapshot_corpus.jsonl');
+const CORPUS_PATH = path.resolve(process.cwd(), 'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl');
 
 function loadCorpus() {
     return parseSnapshotCorpusJsonl(fs.readFileSync(CORPUS_PATH, 'utf8'));

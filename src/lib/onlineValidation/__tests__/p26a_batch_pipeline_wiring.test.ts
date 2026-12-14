@@ -26,7 +26,6 @@ import {
 // ─── Paths ────────────────────────────────────────────────────────────────────
 
 const ROOT = resolve(__dirname, '../../../../');
-const OUT_DIR = resolve(ROOT, 'outputs/online_validation');
 const FIXTURE_DIR = resolve(ROOT, 'tests/fixtures/online_validation');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -216,7 +215,7 @@ describe('invariance: corpus line counts unchanged', () => {
 
   for (const [filename, expectedLines] of Object.entries(EXPECTED)) {
     test(`${filename} has ${expectedLines} lines`, () => {
-      const content = readFileSync(resolve(OUT_DIR, filename), 'utf8');
+      const content = readFileSync(resolve(FIXTURE_DIR, filename), 'utf8');
       const lines = content.trim().split('\n').length;
       expect(lines).toBe(expectedLines);
     });

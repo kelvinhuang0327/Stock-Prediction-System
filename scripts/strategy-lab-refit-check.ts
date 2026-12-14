@@ -5,8 +5,8 @@ import path from "node:path";
 import { runReproducibleRefitCheck } from "../src/lib/research/RealOhlcvRefit";
 
 const ROOT = process.cwd();
-const INPUT_PATH = path.join(ROOT, "outputs/retraining/p194_twstock_ohlcv_export.csv");
-const METRICS_PATH = path.join(ROOT, "outputs/retraining/p193_real_ohlcv_metrics.json");
+const INPUT_PATH = path.join(ROOT, "research/retraining/p194_twstock_ohlcv_export.csv");
+const METRICS_PATH = path.join(ROOT, "research/retraining/p193_real_ohlcv_metrics.json");
 
 async function walkFiles(directory: string): Promise<string[]> {
   let entries;
@@ -30,7 +30,7 @@ async function walkFiles(directory: string): Promise<string[]> {
 
 async function protectedFilePaths(): Promise<string[]> {
   const recursiveRoots = [
-    path.join(ROOT, "outputs/retraining"),
+    path.join(ROOT, "research/retraining"),
     path.join(ROOT, ".ai"),
     path.join(ROOT, ".github/workflows"),
   ];

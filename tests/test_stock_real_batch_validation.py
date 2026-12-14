@@ -46,8 +46,8 @@ from scripts.run_stock_real_batch_validation import (
 
 # ── Fixtures / helpers ─────────────────────────────────────────────────────────
 
-# Pipeline runs in this module write to a temp dir, never to the tracked
-# outputs/stock_validation_real_batch tree.
+# Pipeline runs in this module write to a temp dir, never to
+# outputs/stock_validation_real_batch.
 OUT_BASE = Path(tempfile.mkdtemp(prefix="stock_real_batch_"))
 
 def _make_temp_db_with_quotes(rows_per_symbol: Dict[str, List[str]]) -> str:

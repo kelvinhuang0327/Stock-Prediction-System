@@ -11,7 +11,7 @@ function makeSnapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLab
     artifactSetStatus: "complete",
     dataExport: {
       status: "present",
-      path: "outputs/retraining/p194_twstock_ohlcv_export.csv",
+      path: "research/retraining/p194_twstock_ohlcv_export.csv",
       manifestAvailable: true,
       sha256: "abc",
       rowCount: 100,
@@ -25,8 +25,8 @@ function makeSnapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLab
     },
     refit: {
       status: "present",
-      path: "outputs/retraining/p193_real_ohlcv_metrics.json",
-      reportPath: "outputs/retraining/p193_real_ohlcv_refit_report.json",
+      path: "research/retraining/p193_real_ohlcv_metrics.json",
+      reportPath: "research/retraining/p193_real_ohlcv_refit_report.json",
       mtime: "2026-07-02T08:14:19.861Z",
       runId: "run-a",
       finalClassification: "NEGATIVE_HISTORICAL_EVIDENCE",
@@ -56,7 +56,7 @@ function makeSnapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLab
     },
     predictions: {
       status: "present",
-      path: "outputs/retraining/p193_latest_predictions.json",
+      path: "research/retraining/p193_latest_predictions.json",
       mtime: "2026-07-02T08:14:19.861Z",
       runId: "run-a",
       dataEndDate: "2026-07-01",
@@ -93,7 +93,7 @@ function makeSnapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLab
     symbolReliability: undefined,
     runHistory: {
       status: "present",
-      path: "outputs/retraining/strategy_lab_run_history.json",
+      path: "research/retraining/strategy_lab_run_history.json",
       mtime: "2026-07-02T08:14:19.861Z",
       totalRuns: 1,
       entries: [{
@@ -111,7 +111,7 @@ function makeSnapshot(overrides: Partial<StrategyLabSnapshot> = {}): StrategyLab
     },
     protocolComparison: {
       status: "present",
-      path: "outputs/retraining/p195_protocol_comparison_metrics.json",
+      path: "research/retraining/p195_protocol_comparison_metrics.json",
       mtime: "2026-07-02T08:14:19.861Z",
       finalClassification: "INCONCLUSIVE",
       decision: "needs_more_evidence",

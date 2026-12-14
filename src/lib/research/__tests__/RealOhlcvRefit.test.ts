@@ -21,16 +21,16 @@ import {
 jest.setTimeout(240_000);
 
 const ROOT = process.cwd();
-const CSV_PATH = path.join(ROOT, "outputs/retraining/p194_twstock_ohlcv_export.csv");
-const METRICS_PATH = path.join(ROOT, "outputs/retraining/p193_real_ohlcv_metrics.json");
+const CSV_PATH = path.join(ROOT, "research/retraining/p194_twstock_ohlcv_export.csv");
+const METRICS_PATH = path.join(ROOT, "research/retraining/p193_real_ohlcv_metrics.json");
 const OUTPUT_PATHS = [
-  "outputs/retraining/p193_latest_predictions.json",
-  "outputs/retraining/p193_real_ohlcv_metrics.json",
-  "outputs/retraining/p193_real_ohlcv_refit_report.json",
-  "outputs/retraining/p194_twstock_ohlcv_export.csv",
-  "outputs/retraining/p194_twstock_ohlcv_export_manifest.json",
-  "outputs/retraining/p195_protocol_comparison_metrics.json",
-  "outputs/retraining/strategy_lab_run_history.json",
+  "research/retraining/p193_latest_predictions.json",
+  "research/retraining/p193_real_ohlcv_metrics.json",
+  "research/retraining/p193_real_ohlcv_refit_report.json",
+  "research/retraining/p194_twstock_ohlcv_export.csv",
+  "research/retraining/p194_twstock_ohlcv_export_manifest.json",
+  "research/retraining/p195_protocol_comparison_metrics.json",
+  "research/retraining/strategy_lab_run_history.json",
 ];
 
 function isoDate(start: string, offset: number): string {
@@ -336,7 +336,7 @@ describe("RealOhlcvRefit", () => {
     }
   });
 
-  it("does not write any tracked outputs/retraining artifact", () => {
+  it("does not write any tracked research/retraining artifact", () => {
     expect(outputHashesAfterCli).toEqual(outputHashesBeforeCli);
   });
 });

@@ -13,9 +13,9 @@ function loadJson<T>(filePath: string): T {
 }
 
 describe('ManualReviewSurfaceContract — P17', () => {
-    const workflowBinding = loadJson<ManualReviewWorkflowBinding>(path.resolve(process.cwd(), 'outputs/online_validation/p16_manual_review_workflow_binding.json'));
-    const actionSchema = loadJson<ManualReviewActionSchema>(path.resolve(process.cwd(), 'outputs/online_validation/p16_manual_review_action_schema.json'));
-    const statusCards = loadJson<Record<string, WorkflowStatusCard>>(path.resolve(process.cwd(), 'outputs/online_validation/p16_manual_review_status_cards.json'));
+    const workflowBinding = loadJson<ManualReviewWorkflowBinding>(path.resolve(process.cwd(), 'tests/fixtures/online_validation/p16_manual_review_workflow_binding.json'));
+    const actionSchema = loadJson<ManualReviewActionSchema>(path.resolve(process.cwd(), 'tests/fixtures/online_validation/p16_manual_review_action_schema.json'));
+    const statusCards = loadJson<Record<string, WorkflowStatusCard>>(path.resolve(process.cwd(), 'tests/fixtures/online_validation/p16_manual_review_status_cards.json'));
     const surface = buildManualReviewSurfaceContract(
         { workflowBinding, actionSchema, statusCards },
         {

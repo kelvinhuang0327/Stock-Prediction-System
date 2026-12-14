@@ -15,9 +15,9 @@ import type { CorpusMetrics } from '../CorpusMetricsStore';
 import type { CorpusQualityGateResult } from '../CorpusQualityGate';
 import type { OutcomeBackfillRehearsalSummary } from '../OutcomeBackfillRehearsalEngine';
 
-const CORPUS_PATH = path.resolve(process.cwd(), 'outputs/online_validation/simulation_snapshot_corpus.jsonl');
-const P12_METRICS_PATH = path.resolve(process.cwd(), 'outputs/online_validation/p12_corpus_metrics_store.json');
-const P12_QUALITY_PATH = path.resolve(process.cwd(), 'outputs/online_validation/p12_corpus_quality_gate.json');
+const CORPUS_PATH = path.resolve(process.cwd(), 'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl');
+const P12_METRICS_PATH = path.resolve(process.cwd(), 'tests/fixtures/online_validation/p12_corpus_metrics_store.json');
+const P12_QUALITY_PATH = path.resolve(process.cwd(), 'tests/fixtures/online_validation/p12_corpus_quality_gate.json');
 
 function loadCorpus() {
     return parseSnapshotCorpusJsonl(fs.readFileSync(CORPUS_PATH, 'utf8'));

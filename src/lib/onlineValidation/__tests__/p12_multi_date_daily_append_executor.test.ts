@@ -20,7 +20,7 @@ import { parseSnapshotCorpusJsonl } from '../SimulationSnapshotCorpusAccumulator
 
 const BASE_CORPUS_PATH = path.resolve(
     process.cwd(),
-    'outputs/online_validation/simulation_snapshot_corpus.jsonl',
+    'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl',
 );
 
 function makeTempCorpusPath(): string {

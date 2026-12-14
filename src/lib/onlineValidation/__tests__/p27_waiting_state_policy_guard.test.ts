@@ -130,7 +130,7 @@ describe("P27 Waiting-State Policy Guard", () => {
 
   it("simulation corpus has 60 lines", () => {
     const content = fs.readFileSync(
-      path.join(ROOT, "outputs/online_validation/simulation_snapshot_corpus.jsonl"),
+      path.join(ROOT, "tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl"),
       "utf-8"
     );
     const lines = content.split("\n").filter((l) => l.trim().length > 0);

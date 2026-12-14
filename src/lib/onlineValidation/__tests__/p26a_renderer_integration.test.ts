@@ -115,11 +115,11 @@ const SCORING_FILE_HASHES: Record<string, string> = {
 };
 
 const CORPUS_LINE_COUNTS: Record<string, number> = {
-  'outputs/online_validation/simulation_snapshot_corpus.jsonl': 60,
-  'outputs/online_validation/p0hardreset_historical_replay_corpus.jsonl': 4500,
-  'outputs/online_validation/p1baseline_historical_replay_corpus.jsonl': 9900,
-  'outputs/online_validation/p3active_scoring_historical_replay_corpus.jsonl': 4500,
-  'outputs/online_validation/p19active_scoring_pit_replay_corpus.jsonl': 4500,
+  'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl': 60,
+  'tests/fixtures/online_validation/p0hardreset_historical_replay_corpus.jsonl': 4500,
+  'tests/fixtures/online_validation/p1baseline_historical_replay_corpus.jsonl': 9900,
+  'tests/fixtures/online_validation/p3active_scoring_historical_replay_corpus.jsonl': 4500,
+  'tests/fixtures/online_validation/p19active_scoring_pit_replay_corpus.jsonl': 4500,
 };
 
 function sha256File(relPath: string): string {

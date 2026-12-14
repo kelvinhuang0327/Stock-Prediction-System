@@ -16,7 +16,7 @@ import * as crypto from 'crypto';
 // ============================================================
 const ROOT = path.resolve(__dirname, '../../../../');
 const SYNTHETIC_DIR = path.join(ROOT, 'data/manual/monthly-revenue/p26f3_5_synthetic_fixture');
-const CORPUS_OUT = path.join(ROOT, 'outputs/online_validation');
+const CORPUS_OUT = path.join(ROOT, 'tests/fixtures/online_validation');
 const FIXTURE_OUT = path.join(ROOT, 'tests/fixtures/online_validation');
 const DROPZONE = path.join(ROOT, 'data/manual/monthly-revenue/p26f3-2-dropzone');
 

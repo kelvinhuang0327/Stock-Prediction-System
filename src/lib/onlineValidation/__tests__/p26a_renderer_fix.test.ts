@@ -253,11 +253,11 @@ describe('P26A renderer fix — alphaScore/bucket invariance', () => {
 
 describe('P26A renderer fix — frozen corpus', () => {
     const FROZEN = [
-        { file: 'outputs/online_validation/simulation_snapshot_corpus.jsonl', expected: 60 },
-        { file: 'outputs/online_validation/p0hardreset_historical_replay_corpus.jsonl', expected: 4500 },
-        { file: 'outputs/online_validation/p1baseline_historical_replay_corpus.jsonl', expected: 9900 },
-        { file: 'outputs/online_validation/p3active_scoring_historical_replay_corpus.jsonl', expected: 4500 },
-        { file: 'outputs/online_validation/p19active_scoring_pit_replay_corpus.jsonl', expected: 4500 },
+        { file: 'tests/fixtures/online_validation/simulation_snapshot_corpus.jsonl', expected: 60 },
+        { file: 'tests/fixtures/online_validation/p0hardreset_historical_replay_corpus.jsonl', expected: 4500 },
+        { file: 'tests/fixtures/online_validation/p1baseline_historical_replay_corpus.jsonl', expected: 9900 },
+        { file: 'tests/fixtures/online_validation/p3active_scoring_historical_replay_corpus.jsonl', expected: 4500 },
+        { file: 'tests/fixtures/online_validation/p19active_scoring_pit_replay_corpus.jsonl', expected: 4500 },
     ];
 
     it.each(FROZEN)('corpus $file has $expected non-empty lines', ({ file, expected }) => {

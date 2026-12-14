@@ -14,7 +14,7 @@ import {
 
 const COMMITTED_INPUT_PATH = path.resolve(
   process.cwd(),
-  "outputs/retraining/p194_twstock_ohlcv_export.csv",
+  "research/retraining/p194_twstock_ohlcv_export.csv",
 );
 const FIXTURE_FETCHED_AT = "2025-06-18T10:05:00.000Z";
 

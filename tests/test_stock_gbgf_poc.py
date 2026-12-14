@@ -271,12 +271,12 @@ def test_format_report_context(adapter, state):
 # ─── Reproducibility pack ─────────────────────────────────────────────────────
 
 def test_stock_poc_reproducibility_pack_exists():
-    pack_path = Path(BASE_DIR) / "outputs" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
+    pack_path = Path(BASE_DIR) / "tests" / "fixtures" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
     assert pack_path.exists(), f"Reproducibility pack not found: {pack_path}"
 
 
 def test_stock_poc_reproducibility_pack_parseable():
-    pack_path = Path(BASE_DIR) / "outputs" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
+    pack_path = Path(BASE_DIR) / "tests" / "fixtures" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
     if not pack_path.exists():
         pytest.skip("Pack not found")
     pack = json.loads(pack_path.read_text())
@@ -290,7 +290,7 @@ def test_stock_poc_reproducibility_pack_parseable():
 
 
 def test_stock_poc_pack_safety_confirmations():
-    pack_path = Path(BASE_DIR) / "outputs" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
+    pack_path = Path(BASE_DIR) / "tests" / "fixtures" / "stock_poc" / "reproducibility" / "stock_poc_pack_20260505.json"
     if not pack_path.exists():
         pytest.skip("Pack not found")
     pack = json.loads(pack_path.read_text())
@@ -302,7 +302,7 @@ def test_stock_poc_pack_safety_confirmations():
 
 
 def test_stock_gate_result_json_parseable():
-    result_path = Path(BASE_DIR) / "outputs" / "stock_poc" / "stock_poc_gate_result.json"
+    result_path = Path(BASE_DIR) / "tests" / "fixtures" / "stock_poc" / "stock_poc_gate_result.json"
     if not result_path.exists():
         pytest.skip("Gate result not found — run scripts/run_gbgf_stock_poc.py first")
     result = json.loads(result_path.read_text())

@@ -150,7 +150,7 @@ function protectedTrackedDigest(): string {
     encoding: "utf8",
   });
   if (listing.status !== 0) throw new Error("git ls-files failed");
-  const protectedPattern = /(^outputs\/retraining\/)|(^|\/)(db|database|backup|backups|fixture|fixtures)(\/|$)|\.(db|sqlite|sqlite3)(-wal|-shm)?$/;
+  const protectedPattern = /(^research\/retraining\/)|(^|\/)(db|database|backup|backups|fixture|fixtures)(\/|$)|\.(db|sqlite|sqlite3)(-wal|-shm)?$/;
   const paths = listing.stdout.split("\0")
     .filter((relativePath) => relativePath !== "" && protectedPattern.test(relativePath))
     .sort();
@@ -459,7 +459,7 @@ describe("AdjustedOhlcvSourceQualification", () => {
 
   it("pins the authorized committed input and records accepted and rejected candidates", () => {
     const committedInput = readFileSync(
-      path.join(ROOT, "outputs/retraining/p194_twstock_ohlcv_export.csv"),
+      path.join(ROOT, "research/retraining/p194_twstock_ohlcv_export.csv"),
     );
     expect(rawPayloadSha256(committedInput.toString("utf8"))).toBe(
       AUTHORIZED_INPUT_SHA256,
