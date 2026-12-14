@@ -45,10 +45,9 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 
 ### Archive Candidates
 
-- Legacy Python prototypes (formerly at the repo root, now in `pylib/`) such as `pylib/ai_advisor.py`, `pylib/asset_doubling.py`, `pylib/asset_doubling_hunter.py`, `pylib/rolling_backtest_engine.py`, `pylib/strategy_research_framework.py`, and related validation scripts
 - Root-level one-off JavaScript utilities such as `check_coverage.js`, `check_sync.js`, `find_gems.js`, and `find_potential.js`
 - Day/phase scaffolding under `scripts/day*-*.ts` and `scripts/day*-*.js`
-- Python modules under `src/analyzers/`, `src/sandbox/`, and `src/validators/`
+- Python modules under `src/analyzers/` and `src/validators/`
 - Large root-level text outputs and JSON result snapshots
 - Historical reports under `docs/reports/`
 - Run-state JSON snapshots under `logs/`
@@ -66,21 +65,35 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 
 | File | Status |
 |---|---|
-| `pylib/ai_advisor.py` | Archive candidate |
-| `pylib/asset_doubling.py` | Archive candidate |
-| `pylib/asset_doubling_hunter.py` | Archive candidate |
-| `pylib/auto_optimizer.py` | Archive candidate |
-| `pylib/doubling_final_report.py` | Archive candidate |
+| `pylib/ai_advisor.py` | Archived → `archive/legacy-python-modules/ai_advisor.py` |
+| `pylib/asset_doubling.py` | Archived → `archive/legacy-python-modules/asset_doubling.py` |
+| `pylib/asset_doubling_hunter.py` | Archived → `archive/legacy-python-modules/asset_doubling_hunter.py` |
+| `pylib/auto_optimizer.py` | Archived → `archive/legacy-python-modules/auto_optimizer.py` |
+| `pylib/doubling_final_report.py` | Archived → `archive/legacy-python-modules/doubling_final_report.py` |
 | `pylib/execution_policy.py` | Live — spawned by `llmExecutionPolicy.ts` |
-| `pylib/major_players.py` | Archive candidate |
-| `pylib/rolling_backtest_engine.py` | Archive candidate |
-| `pylib/strategy_research_framework.py` | Archive candidate |
-| `pylib/super_surge_detector.py` | Archive candidate |
-| `pylib/validate_kelly.py` | Archive candidate |
-| `pylib/validate_kelly_backtest.py` | Archive candidate |
-| `pylib/validate_risk_defense.py` | Archive candidate |
-| `pylib/validate_walk_forward.py` | Archive candidate |
-| `pylib/verify_hunter.py` | Archive candidate |
+| `pylib/major_players.py` | Archived → `archive/legacy-python-modules/major_players.py` |
+| `pylib/rolling_backtest_engine.py` | Archived → `archive/legacy-python-modules/rolling_backtest_engine.py` |
+| `pylib/strategy_research_framework.py` | Archived → `archive/legacy-python-modules/strategy_research_framework.py` |
+| `pylib/super_surge_detector.py` | Archived → `archive/legacy-python-modules/super_surge_detector.py` |
+| `pylib/validate_kelly.py` | Archived → `archive/legacy-python-modules/validate_kelly.py` |
+| `pylib/validate_kelly_backtest.py` | Archived → `archive/legacy-python-modules/validate_kelly_backtest.py` |
+| `pylib/validate_risk_defense.py` | Archived → `archive/legacy-python-modules/validate_risk_defense.py` |
+| `pylib/validate_walk_forward.py` | Archived → `archive/legacy-python-modules/validate_walk_forward.py` |
+| `pylib/verify_hunter.py` | Archived → `archive/legacy-python-modules/verify_hunter.py` |
+
+### scripts/ phase commit helpers (9) — `git add`/`git commit` of fixed path lists; broken since `outputs/` was untracked
+
+| File | Status |
+|---|---|
+| `scripts/_p18_git_add.sh` | Archived → `archive/one-off-scripts/_p18_git_add.sh` |
+| `scripts/_p19_git_commit.sh` | Archived → `archive/one-off-scripts/_p19_git_commit.sh` |
+| `scripts/_p20-git-commit.sh` | Archived → `archive/one-off-scripts/_p20-git-commit.sh` |
+| `scripts/_p22-commit.js` | Archived → `archive/one-off-scripts/_p22-commit.js` |
+| `scripts/_p22-stage.js` | Archived → `archive/one-off-scripts/_p22-stage.js` |
+| `scripts/_p23-commit.js` | Archived → `archive/one-off-scripts/_p23-commit.js` |
+| `scripts/_p24-commit.js` | Archived → `archive/one-off-scripts/_p24-commit.js` |
+| `scripts/_p24-final-commit.js` | Archived → `archive/one-off-scripts/_p24-final-commit.js` |
+| `scripts/p17-commit.sh` | Archived → `archive/one-off-scripts/p17-commit.sh` |
 
 ### scripts/day[4-8]-phase* Files (15)
 
@@ -108,7 +121,7 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 |---|---|
 | `src/analyzers/HistoricalDoublingScanner.py` | Archive candidate |
 | `src/analyzers/ClusteringAnalyzer.py` | Archive candidate |
-| `src/sandbox/StrategySandbox.py` | Archive candidate |
+| `src/sandbox/StrategySandbox.py` | Archived → `archive/legacy-python-modules/StrategySandbox.py` |
 | `src/lib/indicators/ChipConcentrationIndex.py` | Archive candidate |
 | `src/validators/MonteCarloValidator.py` | Archive candidate |
 | `src/validators/SurvivorshipFilter.py` | Archive candidate |
@@ -120,15 +133,13 @@ This file tracks candidates for archival, not automatic moves. Nothing listed he
 |---|---|
 | `scripts/ai_agents/discover_doubling.py` | Archive candidate |
 | `scripts/ai_agents/final_jury_report.py` | Archive candidate |
-| `scripts/ai_agents/jury_backtest.py` | Archive candidate |
-| `scripts/ai_agents/jury_experts.py` | Archive candidate |
+| `scripts/ai_agents/jury_backtest.py` | Archived → `archive/legacy-python-agents/jury_backtest.py` |
 | `scripts/ai_agents/jury_experts.py` | Archive candidate |
 | `scripts/ai_agents/single_stock_jury.py` | Archive candidate |
 | `scripts/ai_agents/sync_institutional.py` | Archive candidate |
 | `scripts/ai_agents/taiwan_stock_agent.py` | Archive candidate |
 
-> Note: Files listed here are candidates only. No files are moved or deleted by this inventory.
-> Check live references before archiving any file.
+> Note: Rows marked "Archive candidate" have not been moved. Check live references before archiving any file.
 
 ## Verified Blockers
 
@@ -136,7 +147,6 @@ The following surfaces are not archive-safe yet:
 
 - `scripts/ai_agents/single_stock_jury.py` is executed by `src/app/api/strategy/jury/route.ts`
 - `scripts/ai_agents/sync_institutional.py` is referenced by `src/lib/data/DataSourceContract.ts`
-- `scripts/ai_agents/jury_backtest.py`, `src/sandbox/StrategySandbox.py` and `pylib/auto_optimizer.py` / `pylib/validate_kelly_backtest.py` still import `pylib/rolling_backtest_engine.py`
 - `pylib/execution_policy.py` is spawned as `python3 -m pylib.execution_policy` by `src/lib/agent-orchestrator/llmExecutionPolicy.ts`
 
 Because of those live references, `scripts/ai_agents/*` is currently a migration target, not an archive target.
