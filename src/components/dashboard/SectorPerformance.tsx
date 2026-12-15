@@ -57,9 +57,8 @@ export function SectorPerformance() {
             }
         };
 
+        // `loading` starts true and ends after the initial fetch.
         const fetchSectors = async () => {
-            setLoading(true);
-
             // Initial Fetch
             await updateSectors();
             setLoading(false);

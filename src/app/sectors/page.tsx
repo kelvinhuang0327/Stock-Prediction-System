@@ -58,8 +58,8 @@ export default function SectorsPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        // `loading` starts true and ends once the sectors arrive.
         const loadSectors = async () => {
-            setLoading(true);
             const data = await stockService.getSectors();
             setSectors(data.sort((a, b) => b.changePercent - a.changePercent));
             setLoading(false);

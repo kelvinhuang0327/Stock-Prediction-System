@@ -116,4 +116,13 @@ describe('ScreenerPage', () => {
     expect(click).toHaveBeenCalled();
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^stock-screener-\d{4}-\d{2}-\d{2}\.csv$/);
   });
+
+  it('shows loading from the first render until the initial list arrives', async () => {
+    render(<ScreenerPage />);
+
+    expect(screen.getByText('載入中...')).toBeInTheDocument();
+    expect(screen.queryByText('沒有符合條件的股票')).not.toBeInTheDocument();
+    expect(await screen.findByText('台積電')).toBeInTheDocument();
+    expect(screen.queryByText('載入中...')).not.toBeInTheDocument();
+  });
 });

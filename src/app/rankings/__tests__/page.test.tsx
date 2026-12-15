@@ -203,4 +203,33 @@ describe('RankingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Alpha 候選' }));
     expect(await screen.findByText('Alpha 分析失敗：候選股篩選失敗')).toBeInTheDocument();
   });
+
+  it.each<[string, string[], number]>([
+    ['opening the alpha tab', ['Alpha 候選'], 1],
+    ['clicking the open alpha tab again', ['Alpha 候選', 'Alpha 候選'], 1],
+    ['leaving and reopening the alpha tab', ['Alpha 候選', '成交量排行', 'Alpha 候選'], 2],
+  ])('shows the alpha spinner at once and screens once per opening: %s', (_name, clicks, screens) => {
+    global.fetch = jest.fn(() => new Promise(() => undefined));
+    const view = render(<RankingsPage />);
+    expect(view.container.querySelector('.animate-spin')).not.toBeInTheDocument();
+
+    for (const label of clicks) fireEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(view.container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(screens);
+  });
+
+  it('clears an earlier alpha error when the alpha tab is opened again', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+    const view = render(<RankingsPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha 候選' }));
+    expect(await screen.findByText('Alpha 分析失敗：候選股篩選失敗')).toBeInTheDocument();
+
+    (global.fetch as jest.Mock).mockReturnValueOnce(new Promise(() => undefined));
+    fireEvent.click(screen.getByRole('button', { name: '成交量排行' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha 候選' }));
+
+    expect(screen.queryByText(/Alpha 分析失敗/)).not.toBeInTheDocument();
+    expect(view.container.querySelector('.animate-spin')).toBeInTheDocument();
+  });
 });

@@ -102,8 +102,6 @@ export default function RankingsPage() {
         if (activeTab !== 'alpha') return;
         let cancelled = false;
         async function fetchAlpha() {
-            setAlphaLoading(true);
-            setAlphaError(null);
             try {
                 const res = await fetch('/api/strategy/screen?maxResults=50');
                 if (!res.ok) throw new Error('候選股篩選失敗');
@@ -128,6 +126,15 @@ export default function RankingsPage() {
         fetchAlpha();
         return () => { cancelled = true; };
     }, [activeTab]);
+
+    // Opening the alpha tab re-runs the fetch above, so it shows as loading from here.
+    const selectTab = (tab: RankingType) => {
+        if (tab === 'alpha' && activeTab !== 'alpha') {
+            setAlphaLoading(true);
+            setAlphaError(null);
+        }
+        setActiveTab(tab);
+    };
 
     const columns = useMemo((): ColumnDef<RankingItem>[] => {
         const base: ColumnDef<RankingItem>[] = [
@@ -271,7 +278,7 @@ export default function RankingsPage() {
                 {RANKING_TABS.map(tab => (
                     <button
                         key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
+                        onClick={() => selectTab(tab.key)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                             activeTab === tab.key
                                 ? 'bg-primary text-primary-foreground shadow-md'

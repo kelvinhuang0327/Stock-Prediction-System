@@ -35,8 +35,8 @@ export function MarketBreadth() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        // `loading` starts true; the data settles after the requests.
         const loadData = async () => {
-            setLoading(true);
             const [breadthData, foreign, leaders] = await Promise.all([
                 stockService.getMarketBreadth(),
                 stockService.getForeignInvestorData(),

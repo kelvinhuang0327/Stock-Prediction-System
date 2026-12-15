@@ -23,18 +23,70 @@ const STOCK_SIGNAL_TYPES: SignalType[] = [
   'risk_cluster_elevated',
 ];
 
-interface WalkForwardApiResponse {
-  window: SignalWindow;
-  results: WalkForwardResult[];
-  generatedAt: string;
-  limitations: string[];
+interface LazySignalApiResponse<T> {
+  results?: T[] | null;
 }
 
-interface RegimeStratifiedApiResponse {
-  window: SignalWindow;
-  results: RegimeStratifiedResult[];
-  generatedAt: string;
-  limitations: string[];
+/**
+ * Results of one lazy section: requested when the section opens, again for a new symbol or
+ * window, and reused when the section is toggled for the symbol and window already loaded.
+ */
+function useLazySignalResults<T>(
+  endpoint: string,
+  open: boolean,
+  symbol: string,
+  window: SignalWindow,
+  fallbackError: string,
+) {
+  const [results, setResults] = React.useState<T[]>([]);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = React.useState('');
+
+  // An open section for a symbol and window not loaded yet starts a request: show it as
+  // loading from this render on, instead of setting the state from the effect below.
+  const requestKey = open ? `${symbol}:${window}` : null;
+  const [trackedRequestKey, setTrackedRequestKey] = React.useState(requestKey);
+  if (trackedRequestKey !== requestKey) {
+    setTrackedRequestKey(requestKey);
+    if (requestKey !== null && requestKey !== loadedKey) {
+      setLoading(true);
+      setError(null);
+    }
+  }
+
+  const isLoaded = React.useEffectEvent((key: string) => key === loadedKey);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const key = `${symbol}:${window}`;
+    if (isLoaded(key)) return;
+
+    let cancelled = false;
+    const params = new URLSearchParams({ symbol, window: String(window) });
+    fetch(`${endpoint}?${params.toString()}`)
+      .then((res) => res.json() as Promise<LazySignalApiResponse<T>>)
+      .then((data) => {
+        if (!cancelled) {
+          setResults(data.results ?? []);
+          setLoadedKey(key);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : fallbackError);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [endpoint, open, symbol, window, fallbackError]);
+
+  return { results, loading, error };
 }
 
 export function StockSignalEffectivenessSection({ symbol }: { symbol: string }) {
@@ -43,27 +95,18 @@ export function StockSignalEffectivenessSection({ symbol }: { symbol: string }) 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Walk-forward state — loaded lazily on toggle
-  const [showWalkForward, setShowWalkForward] = React.useState(false);
-  const [wfResults, setWfResults] = React.useState<WalkForwardResult[]>([]);
-  const [wfLoading, setWfLoading] = React.useState(false);
-  const [wfError, setWfError] = React.useState<string | null>(null);
-  const wfLoadedKey = React.useRef<string>('');
-
-  // Regime-stratified state — loaded lazily on toggle
-  const [showRegime, setShowRegime] = React.useState(false);
-  const [regimeResults, setRegimeResults] = React.useState<RegimeStratifiedResult[]>([]);
-  const [regimeLoading, setRegimeLoading] = React.useState(false);
-  const [regimeError, setRegimeError] = React.useState<string | null>(null);
-  const regimeLoadedKey = React.useRef<string>('');
+  // A new symbol or window starts a request: show it as loading from this render on.
+  const [requested, setRequested] = React.useState({ symbol, window });
+  if (requested.symbol !== symbol || requested.window !== window) {
+    setRequested({ symbol, window });
+    setLoading(true);
+    setError(null);
+  }
 
   React.useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      setLoading(true);
-      setError(null);
-
       try {
         const params = new URLSearchParams({
           symbol,
@@ -128,71 +171,17 @@ export function StockSignalEffectivenessSection({ symbol }: { symbol: string }) 
     };
   }, [symbol, window]);
 
-  // Load regime-stratified lazily when section is toggled open
-  React.useEffect(() => {
-    if (!showRegime) return;
-    const key = `${symbol}:${window}`;
-    if (regimeLoadedKey.current === key) return;
-
-    let cancelled = false;
-    setRegimeLoading(true);
-    setRegimeError(null);
-
-    const params = new URLSearchParams({ symbol, window: String(window) });
-    fetch(`/api/signals/regime-stratified?${params.toString()}`)
-      .then((res) => res.json() as Promise<RegimeStratifiedApiResponse>)
-      .then((data) => {
-        if (!cancelled) {
-          setRegimeResults(data.results ?? []);
-          regimeLoadedKey.current = key;
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setRegimeError(err instanceof Error ? err.message : '環境分層載入失敗');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setRegimeLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [showRegime, symbol, window]);
-
-  // Load walk-forward lazily when section is toggled open
-  React.useEffect(() => {
-    if (!showWalkForward) return;
-    const key = `${symbol}:${window}`;
-    if (wfLoadedKey.current === key) return; // already loaded for this combination
-
-    let cancelled = false;
-    setWfLoading(true);
-    setWfError(null);
-
-    const params = new URLSearchParams({ symbol, window: String(window) });
-    fetch(`/api/signals/walkforward?${params.toString()}`)
-      .then((res) => res.json() as Promise<WalkForwardApiResponse>)
-      .then((data) => {
-        if (!cancelled) {
-          setWfResults(data.results ?? []);
-          wfLoadedKey.current = key;
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setWfError(err instanceof Error ? err.message : '走勢驗證載入失敗');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setWfLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [showWalkForward, symbol, window]);
+  // Regime-stratified and walk-forward results — loaded lazily on toggle
+  const [showRegime, setShowRegime] = React.useState(false);
+  const regime = useLazySignalResults<RegimeStratifiedResult>(
+    '/api/signals/regime-stratified', showRegime, symbol, window, '環境分層載入失敗',
+  );
+  const [showWalkForward, setShowWalkForward] = React.useState(false);
+  const walkForward = useLazySignalResults<WalkForwardResult>(
+    '/api/signals/walkforward', showWalkForward, symbol, window, '走勢驗證載入失敗',
+  );
+  const { results: regimeResults, loading: regimeLoading, error: regimeError } = regime;
+  const { results: wfResults, loading: wfLoading, error: wfError } = walkForward;
 
   return (
     <div id="stock-signal-effectiveness" className="space-y-4">

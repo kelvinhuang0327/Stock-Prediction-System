@@ -428,6 +428,36 @@ describe('/stocks/[symbol] tab query sync', () => {
     expect(screen.getByText('Mock Signal Effectiveness 2330')).toBeInTheDocument();
   });
 
+  it.each<[string, string, string | null]>([
+    ['no anchor scrolls nowhere', '/stocks/2330?tab=signals', null],
+    ['the anchor in the URL on mount', '/stocks/2330?tab=signals#stock-signal-effectiveness', 'stock-signal-effectiveness'],
+  ])('URL hash: %s', (_name, url, scrolledId) => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('tab=signals'));
+    window.history.replaceState({}, '', url);
+    const scrolled: string[] = [];
+    (HTMLElement.prototype.scrollIntoView as jest.Mock).mockImplementation(function (this: HTMLElement) { scrolled.push(this.id); });
+
+    render(<StockDetailPage />);
+
+    expect(scrolled).toEqual(scrolledId ? [scrolledId] : []);
+  });
+
+  it('scrolls to a new anchor when the hash changes after mount', () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('tab=signals'));
+    window.history.replaceState({}, '', '/stocks/2330?tab=signals');
+    const scrolled: string[] = [];
+    (HTMLElement.prototype.scrollIntoView as jest.Mock).mockImplementation(function (this: HTMLElement) { scrolled.push(this.id); });
+    render(<StockDetailPage />);
+    expect(scrolled).toEqual([]);
+
+    act(() => {
+      window.history.replaceState({}, '', '/stocks/2330?tab=signals#stock-signal-effectiveness');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    expect(scrolled).toEqual(['stock-signal-effectiveness']);
+  });
+
   it('falls back to the default tab when the query is invalid', () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams('tab=bogus'));
 

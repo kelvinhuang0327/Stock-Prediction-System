@@ -16,9 +16,16 @@ export default function SectorDetailPage() {
     const [sector, setSector] = useState<SectorData | null>(null);
     const [loading, setLoading] = useState(true);
 
+    // A new sector starts a request: show it as loading from this render on,
+    // instead of setting the state from the effect below.
+    const [requestedSectorId, setRequestedSectorId] = useState(sectorId);
+    if (requestedSectorId !== sectorId) {
+        setRequestedSectorId(sectorId);
+        if (sectorId) setLoading(true);
+    }
+
     useEffect(() => {
         const loadSector = async () => {
-            setLoading(true);
             try {
                 const staticSector = SECTORS.find((item) => item.id === sectorId);
                 let sectorName = staticSector?.name ?? sectorId;
