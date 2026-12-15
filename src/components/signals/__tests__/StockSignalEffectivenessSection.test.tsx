@@ -185,4 +185,40 @@ describe('StockSignalEffectivenessSection', () => {
       await Promise.resolve();
     });
   });
+
+  it.each<[string, (view: ReturnType<typeof render>) => void, string]>([
+    ['a new symbol prop', (view) => view.rerender(<StockSignalEffectivenessSection symbol="2317" />), 'symbol=2317&window=5'],
+    ['a new window', () => fireEvent.click(screen.getByRole('button', { name: '10 日' })), 'symbol=2330&window=10'],
+  ])('clears the batch error and shows loading at once for %s', async (_name, change, query) => {
+    const fetchMock = global.fetch as jest.Mock;
+    fetchMock.mockRejectedValueOnce(new Error('batch offline'));
+    const view = render(<StockSignalEffectivenessSection symbol="2330" />);
+    expect(await screen.findByText('batch offline')).toBeInTheDocument();
+
+    fetchMock.mockReturnValueOnce(new Promise(() => undefined));
+    act(() => change(view));
+
+    expect(screen.queryByText('batch offline')).not.toBeInTheDocument();
+    expect(screen.getByText(/正在載入 .* 的 signal effectiveness…/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith(`/api/signals/effectiveness/batch?${query}`);
+  });
+
+  it.each<[string, string, string]>([
+    ['regime', '市場環境分層', '正在計算市場環境分層…'],
+    ['walk-forward', '走勢驗證', '正在計算走勢驗證…'],
+  ])('shows the %s section loading at once, and again after it was closed mid-request', async (_name, toggle, loadingText) => {
+    render(<StockSignalEffectivenessSection symbol="2330" />);
+    await screen.findAllByTestId('effectiveness-card');
+    const fetchMock = global.fetch as jest.Mock;
+    fetchMock.mockReturnValueOnce(new Promise(() => undefined));
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(toggle) }));
+    expect(screen.getByText(loadingText)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(toggle) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(toggle) }));
+
+    expect(screen.getByText(loadingText)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`^(regime|walk):topic_surging$`))).toBeInTheDocument();
+    expect(screen.queryByText(loadingText)).not.toBeInTheDocument();
+  });
 });

@@ -8,7 +8,8 @@ import { Stock, SECTORS } from '@/lib/mockData';
 export default function ScreenerPage() {
     const [stocks, setStocks] = useState<Stock[]>([]);
     const [filteredStocks, setFilteredStocks] = useState<Stock[]>([]);
-    const [loading, setLoading] = useState(false);
+    // The stock list loads on mount; applyFilters sets it again for each filter run.
+    const [loading, setLoading] = useState(true);
     const [sortBy, setSortBy] = useState<keyof Stock>('changePercent');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
@@ -30,7 +31,6 @@ export default function ScreenerPage() {
 
     useEffect(() => {
         const loadStocks = async () => {
-            setLoading(true);
             const data = await stockService.filterStocks({});
             setStocks(data);
             setFilteredStocks(data);

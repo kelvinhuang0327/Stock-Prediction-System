@@ -63,12 +63,18 @@ export function RelevantInsightsPanel({
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
+  // A new request starts loading from this render on, instead of from the effect below.
+  const [requested, setRequested] = React.useState({ mode, symbol, maxItems });
+  if (requested.mode !== mode || requested.symbol !== symbol || requested.maxItems !== maxItems) {
+    setRequested({ mode, symbol, maxItems });
+    setLoading(true);
+    setError(null);
+  }
+
   React.useEffect(() => {
     let cancelled = false;
 
     async function run() {
-      setLoading(true);
-      setError(null);
       try {
         const res = await fetch('/api/relevance/insights', {
           method: 'POST',

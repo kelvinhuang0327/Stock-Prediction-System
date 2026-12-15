@@ -125,6 +125,23 @@ describe('IndicatorsPage', () => {
     expect(mockCalculateAllIndicators).toHaveBeenCalledTimes(2);
   });
 
+  it.each<[string, string | null, number]>([
+    ['a new symbol shows loading at once and fetches it', '2317', 2],
+    ['the same symbol (分析 button) keeps the settled state and does not refetch', null, 1],
+  ])('symbol input: %s', async (_name, typed, historyFetches) => {
+    const fetchMock = setupFetch();
+    render(<IndicatorsPage />);
+    await screen.findByText('MACD');
+    expect(screen.queryByText('載入中...')).not.toBeInTheDocument();
+
+    if (typed) fireEvent.change(screen.getByPlaceholderText('股票代號'), { target: { value: typed } });
+    else fireEvent.click(screen.getByRole('button', { name: '分析' }));
+
+    expect(screen.queryByText('載入中...') !== null).toBe(typed !== null);
+    await waitFor(() => expect(screen.queryByText('載入中...')).not.toBeInTheDocument());
+    expect(fetchMock.mock.calls.filter(([url]) => url.includes('/history?months=3'))).toHaveLength(historyFetches);
+  });
+
   it('handles missing market history and the no-indicator category state', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const fetchMock = setupFetch({ history: { data: [] } });

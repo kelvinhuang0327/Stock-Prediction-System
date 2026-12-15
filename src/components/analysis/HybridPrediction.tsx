@@ -32,10 +32,19 @@ export function HybridPrediction({ symbol }: HybridPredictionProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const fetchPrediction = async () => {
+    // A new symbol starts a request: show it as loading from this render on,
+    // instead of setting the state from the effect below.
+    const [requestedSymbol, setRequestedSymbol] = useState(symbol);
+    if (requestedSymbol !== symbol) {
+        setRequestedSymbol(symbol);
+        if (symbol) {
             setLoading(true);
             setError(null);
+        }
+    }
+
+    useEffect(() => {
+        const fetchPrediction = async () => {
             try {
                 const res = await fetch(`/api/predictions/${symbol}`);
                 if (!res.ok) throw new Error('Failed to fetch prediction');

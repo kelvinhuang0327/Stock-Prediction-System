@@ -26,8 +26,8 @@ export default function IndicatorsPage() {
     const [selectedCategory, setSelectedCategory] = useState<Category>('all');
 
     useEffect(() => {
+        // `loading` starts true and changeSymbol sets it for each new symbol.
         const fetchData = async () => {
-            setLoading(true);
             try {
                 // Fetch technical indicators data (3 months sufficient for MA60)
                 const res = await fetch(`/api/stocks/${symbol}/history?months=3`);
@@ -80,6 +80,13 @@ export default function IndicatorsPage() {
 
         fetchData();
     }, [symbol]);
+
+    // A new symbol re-runs the fetch above, so it shows as loading from here.
+    const changeSymbol = (next: string) => {
+        if (next === symbol) return;
+        setLoading(true);
+        setSymbol(next);
+    };
 
     const indicators = useMemo(() => {
         if (data.length === 0) return [];
@@ -395,7 +402,7 @@ export default function IndicatorsPage() {
                     <input
                         type="text"
                         value={symbol}
-                        onChange={(e) => setSymbol(e.target.value)}
+                        onChange={(e) => changeSymbol(e.target.value)}
                         className="border rounded-lg px-4 py-2 bg-background w-32"
                         placeholder="股票代號"
                     />

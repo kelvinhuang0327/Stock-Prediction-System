@@ -30,8 +30,8 @@ export default function AnalysisPage() {
     const [, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        // `loading` starts true and handleSearch sets it for each new symbol.
         const fetchData = async () => {
-            setLoading(true);
             try {
                 // Fetch 6 months of history
                 const res = await fetch(`/api/stocks/${symbol}/history?months=6`);
@@ -64,6 +64,8 @@ export default function AnalysisPage() {
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
+        if (inputSymbol === symbol) return;
+        setLoading(true);
         setSymbol(inputSymbol);
     };
 

@@ -110,4 +110,22 @@ describe('RelevantInsightsPanel', () => {
     });
     expect(screen.queryByText('查看來源')).not.toBeInTheDocument();
   });
+
+  it.each<[string, { mode: 'symbol' | 'watchlist'; symbol?: string; maxItems: number }, boolean]>([
+    ['a new symbol', { mode: 'symbol', symbol: '2317', maxItems: 4 }, true],
+    ['a new mode', { mode: 'watchlist', symbol: '2330', maxItems: 4 }, true],
+    ['a new item limit', { mode: 'symbol', symbol: '2330', maxItems: 8 }, true],
+    ['the same request', { mode: 'symbol', symbol: '2330', maxItems: 4 }, false],
+  ])('re-requests and shows loading at once for %s', async (_name, props, reloads) => {
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('ranker offline'));
+    const view = render(<RelevantInsightsPanel mode="symbol" symbol="2330" maxItems={4} title="t" description="d" />);
+    expect(await screen.findByText('ranker offline')).toBeInTheDocument();
+
+    (global.fetch as jest.Mock).mockReturnValueOnce(new Promise(() => undefined));
+    view.rerender(<RelevantInsightsPanel {...props} title="t" description="d" />);
+
+    expect(screen.queryByText('正在整理最值得優先查看的研究資訊…') !== null).toBe(reloads);
+    expect(screen.queryByText('ranker offline') === null).toBe(reloads);
+    expect(global.fetch).toHaveBeenCalledTimes(reloads ? 2 : 1);
+  });
 });

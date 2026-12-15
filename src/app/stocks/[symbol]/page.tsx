@@ -683,6 +683,14 @@ function ContextSection({ d }: { d: StockDetailResponse }) {
 
 // ─── Main Page ───────────────────────────────────────────────────
 
+// The URL fragment (without '#') as an external store: drill-down links open a section by anchor.
+function subscribeToHash(onChange: () => void): () => void {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+const readHash = (): string => window.location.hash.replace(/^#/, '');
+const readServerHash = (): string => '';
+
 export default function StockDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -723,7 +731,7 @@ export default function StockDetailPage() {
     { key: 'research', label: '研究委員會', icon: <Users className="h-3.5 w-3.5" /> },
     { key: 'context', label: '持倉脈絡', icon: <Database className="h-3.5 w-3.5" /> },
   ];
-  const [activeHash, setActiveHash] = React.useState('');
+  const activeHash = React.useSyncExternalStore(subscribeToHash, readHash, readServerHash);
 
   const handleTabChange = React.useCallback((nextTab: StockTabKey) => {
     const nextHref = buildStockTabHref({
@@ -732,19 +740,6 @@ export default function StockDetailPage() {
     });
     router.replace(nextHref, { scroll: false });
   }, [pathname, router, symbol]);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const syncHash = () => {
-      setActiveHash(window.location.hash.replace(/^#/, ''));
-    };
-
-    syncHash();
-    window.addEventListener('hashchange', syncHash);
-    return () => {
-      window.removeEventListener('hashchange', syncHash);
-    };
-  }, []);
 
   React.useEffect(() => {
     if (!activeHash) return;
