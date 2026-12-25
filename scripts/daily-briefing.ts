@@ -4,7 +4,7 @@ import { AssetDoublingStrategy } from '../src/lib/strategies/AssetDoublingStrate
 import { StrategyScreeningService } from '../src/lib/services/StrategyScreeningService';
 import { SectorAnalysisService } from '../src/lib/services/SectorAnalysisService';
 import { newsSentimentService } from '../src/lib/services/NewsSentimentService';
-import { notificationService } from '../src/lib/services/NotificationService';
+import { deliverMessage, describeDeliveryFailure } from '../src/lib/notify/NotificationDeliveryEngine';
 
 
 const prisma = createPrismaClient();
@@ -114,7 +114,15 @@ async function generateBriefing() {
     console.log(finalReport);
 
     // Send Notification
-    await notificationService.sendLineMessage(finalReport);
+    const [title, ...body] = report;
+    const result = await deliverMessage({
+        kind: 'daily_briefing',
+        title: title.replace(/^# /, ''),
+        body: body.join('\n'),
+        reportDate: today,
+    });
+    const failure = describeDeliveryFailure(result);
+    console.log(failure === null ? 'Notification sent.' : `Notification not sent: ${failure}`);
 }
 
 generateBriefing()

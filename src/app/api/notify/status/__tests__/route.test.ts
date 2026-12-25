@@ -13,7 +13,7 @@ jest.mock('@/lib/notify/EmailProvider', () => ({
   getSmtpConfigStatus: mockGetSmtpStatus,
 }));
 
-const ENV_KEYS = ['NOTIFY_WEBHOOK_URL', 'NOTIFY_EMAIL_TO', 'NOTIFY_LINE_TOKEN', 'NOTIFY_SEND_EMPTY'] as const;
+const ENV_KEYS = ['NOTIFY_WEBHOOK_URL', 'NOTIFY_EMAIL_TO', 'LINE_CHANNEL_ACCESS_TOKEN', 'LINE_TO_USER_ID', 'NOTIFY_SEND_EMPTY'] as const;
 const originalEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
 
 function clearNotificationEnv() {
@@ -52,7 +52,8 @@ describe('GET /api/notify/status', () => {
   it('masks configured targets and summarizes recent deliveries by channel', async () => {
     process.env.NOTIFY_WEBHOOK_URL = 'https://notifications.example.com/hook?token=private';
     process.env.NOTIFY_EMAIL_TO = 'alice@example.com';
-    process.env.NOTIFY_LINE_TOKEN = 'secret-line-token';
+    process.env.LINE_CHANNEL_ACCESS_TOKEN = 'secret-line-token';
+    process.env.LINE_TO_USER_ID = 'U1234567890';
     process.env.NOTIFY_SEND_EMPTY = 'true';
     mockGetSmtpStatus.mockReturnValue({
       smtpConfigured: true,
@@ -88,7 +89,7 @@ describe('GET /api/notify/status', () => {
         lastDelivery: expect.objectContaining({ status: 'failed', errorMessage: 'temporary failure' }),
       }),
       expect.objectContaining({
-        channel: 'line_text', configured: true, targetMasked: 'configured (token hidden)',
+        channel: 'line_text', configured: true, targetMasked: 'U123***',
         lastDelivery: expect.objectContaining({ status: 'success', errorMessage: null }),
       }),
       expect.objectContaining({
@@ -98,6 +99,7 @@ describe('GET /api/notify/status', () => {
     ]);
     expect(JSON.stringify(body)).not.toContain('private');
     expect(JSON.stringify(body)).not.toContain('secret-line-token');
+    expect(JSON.stringify(body)).not.toContain('U1234567890');
     expect(body.stats24h).toEqual({ total: 3, success: 1, failed: 1, skipped: 1 });
     expect(body.lastAlertDelivery).toMatchObject({ status: 'failed', reportDate: '2026-11-10', alertCount: 3 });
     expect(body.sendWhenEmpty).toBe(true);
@@ -106,7 +108,7 @@ describe('GET /api/notify/status', () => {
   it('reports missing email recipients and masks malformed targets without exposing credentials', async () => {
     process.env.NOTIFY_WEBHOOK_URL = 'not-a-valid-url-with-a-secret';
     process.env.NOTIFY_EMAIL_TO = 'malformed-address';
-    process.env.NOTIFY_LINE_TOKEN = 'line-token';
+    process.env.LINE_CHANNEL_ACCESS_TOKEN = 'line-token';
 
     const { GET } = await import('../route');
     const response = await GET();
@@ -116,7 +118,9 @@ describe('GET /api/notify/status', () => {
       configured: true,
       targetMasked: 'not-a-valid-url...',
     });
-    expect(body.channels[1]).toMatchObject({ configured: true, targetMasked: 'configured (token hidden)' });
+    expect(body.channels[1]).toMatchObject({
+      configured: false, targetMasked: null, note: '尚未設定 LINE_TO_USER_ID',
+    });
     expect(body.channels[2]).toMatchObject({
       configured: false,
       targetMasked: 'mal***',

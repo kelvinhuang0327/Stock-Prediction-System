@@ -86,7 +86,8 @@ describe('GET /api/system/health', () => {
     jest.clearAllMocks();
     process.env = { ...env };
     delete process.env.NOTIFY_WEBHOOK_URL;
-    delete process.env.NOTIFY_LINE_TOKEN;
+    delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
+    delete process.env.LINE_TO_USER_ID;
     delete process.env.NOTIFY_EMAIL_TO;
     mockCacheGet.mockReturnValue(null);
     mockCacheSet.mockImplementation(() => undefined);
@@ -122,7 +123,8 @@ describe('GET /api/system/health', () => {
 
   test('aggregates source grades, snapshots, sync, secret-free channels, and delivery status', async () => {
     process.env.NOTIFY_WEBHOOK_URL = 'https://secret.example/hook';
-    process.env.NOTIFY_LINE_TOKEN = 'private-line-token';
+    process.env.LINE_CHANNEL_ACCESS_TOKEN = 'private-line-token';
+    process.env.LINE_TO_USER_ID = 'U1234567890';
     process.env.NOTIFY_EMAIL_TO = 'alerts@example.test';
     mockDb.stockQuote.aggregate.mockResolvedValue({ _min: { date: '2026-01-01' }, _max: { date: today } });
     mockDb.dailyCandidateSnapshot.findFirst.mockResolvedValue({ snapshotDate: today });

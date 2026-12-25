@@ -10,7 +10,13 @@
  * - result never fabricates "success" when not delivered
  */
 
-import { deliverAlerts, DeliveryProvider } from '../notify/NotificationDeliveryEngine';
+import {
+  deliverAlerts,
+  deliverMessage,
+  describeDeliveryFailure,
+  wasDelivered,
+  DeliveryProvider,
+} from '../notify/NotificationDeliveryEngine';
 import { prisma } from '../prisma';
 import type { DailyAlertsResult } from '../notify/DailyAlertEngine';
 
@@ -216,6 +222,23 @@ describe('NotificationDeliveryEngine — deliverAlerts()', () => {
     });
   });
 
+  it('stops at once when the provider says a retry cannot help', async () => {
+    const sendFn = jest.fn().mockResolvedValue({ success: false, retryable: false, error: 'HTTP 401' });
+    const result = await deliverAlerts(makeAlertsResult(), {
+      providers: [{ channel: 'line_text', payloadType: 'plainText', target: 'U123***', send: sendFn }],
+      maxRetries: 2,
+      retryDelayMs: 0,
+    });
+    expect(sendFn).toHaveBeenCalledTimes(1);
+    expect(result.channels[0]).toMatchObject({ status: 'failed', retryCount: 0, error: 'HTTP 401' });
+  });
+
+  it('gives the email provider markdown text, not a JSON string', async () => {
+    const email: DeliveryProvider = { ...makeSuccessProvider('email'), payloadType: 'markdown' };
+    await deliverAlerts(makeAlertsResult(), { providers: [email], retryDelayMs: 0 });
+    expect((email.send as jest.Mock).mock.calls[0][0]).toMatch(/^# Stock洞察平台｜每日研究提醒 2025-01-15\n/);
+  });
+
   describe('success delivery', () => {
     it('reports "success" when send succeeds', async () => {
       const result = await deliverAlerts(makeAlertsResult(), {
@@ -334,5 +357,50 @@ describe('NotificationDeliveryEngine — deliverAlerts()', () => {
       expect(result.generatedAt).toBeTruthy();
       expect(() => new Date(result.generatedAt)).not.toThrow();
     });
+  });
+});
+
+describe('NotificationDeliveryEngine — deliverMessage()', () => {
+  const message = {
+    kind: 'price_alert', title: '到價提醒（2 則）', body: '- 第一則\n- 第二則',
+    reportDate: '2025-01-15', alertCount: 2, metadata: { alertIds: [1, 2] },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLogCreate.mockResolvedValue({ id: 7 });
+  });
+
+  it.each([
+    ['plainText', (sent: string) => expect(sent).toMatch(/^到價提醒（2 則）\n\n- 第一則\n- 第二則\n/)],
+    ['markdown', (sent: string) => expect(sent).toMatch(/^# 到價提醒（2 則）\n/)],
+    ['structured', (sent: string) => expect(JSON.parse(sent)).toMatchObject({
+      channel: 'webhook', kind: 'price_alert', title: '到價提醒（2 則）', message: '- 第一則\n- 第二則', alertCount: 2,
+    })],
+  ] as const)('formats a %s payload and logs the send', async (payloadType, check) => {
+    const provider: DeliveryProvider = { ...makeSuccessProvider(), payloadType };
+    const result = await deliverMessage(message, { providers: [provider], retryDelayMs: 0 });
+
+    check((provider.send as jest.Mock).mock.calls[0][0]);
+    expect(result.channels[0]).toMatchObject({ status: 'success', logId: 7 });
+    const logged = mockLogCreate.mock.calls[0][0].data;
+    expect(logged).toMatchObject({ status: 'success', alertCount: 2, reportDate: '2025-01-15' });
+    expect(JSON.parse(logged.metadata)).toMatchObject({ kind: 'price_alert', alertIds: [1, 2] });
+  });
+
+  it.each([
+    ['one success', [makeSuccessProvider(), makeFailureProvider()], true, null],
+    ['all failed', [makeFailureProvider('a'), makeFailureProvider('b')], false, 'a: Connection refused；b: Connection refused'],
+    ['failed and skipped', [makeFailureProvider('a'), makeUnconfiguredProvider('b')], false, 'a: Connection refused'],
+    ['all skipped', [makeUnconfiguredProvider()], false, '尚未設定任何通知管道'],
+  ])('%s', async (_name, providers, delivered, failure) => {
+    providers.forEach(p => {
+      if (p.target === null) return;
+      const ok = delivered && p === providers[0];
+      (p.send as jest.Mock).mockResolvedValue(ok ? { success: true } : { success: false, error: 'Connection refused' });
+    });
+    const result = await deliverMessage(message, { providers, maxRetries: 0 });
+    expect(wasDelivered(result)).toBe(delivered);
+    expect(describeDeliveryFailure(result)).toBe(failure);
   });
 });

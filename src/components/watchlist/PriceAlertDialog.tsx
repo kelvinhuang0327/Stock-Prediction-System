@@ -17,6 +17,9 @@ export type PriceAlert = {
     type: 'above' | 'below' | 'change_up' | 'change_down';
     value: number;
     enabled: boolean;
+    lastCheckedAt?: string | null;
+    lastCheckNote?: string | null;
+    lastDeliveryError?: string | null;
 };
 
 export function PriceAlertDialog({ isOpen, onClose, stock, onSave }: PriceAlertDialogProps) {

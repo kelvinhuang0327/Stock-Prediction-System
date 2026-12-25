@@ -117,12 +117,13 @@
 
 | 管道 | 狀態 |
 |------|------|
-| LINE Notify | ✅ 已整合 |
+| LINE（Messaging API 推播） | ✅ 已整合 |
 | Webhook | ✅ 已整合 |
-| Email | 🔲 stub（預留） |
+| Email（SMTP） | ✅ 已整合 |
 
 - delivery log + retry
 - degraded mode（token 缺失時不崩潰）
+- 到價提醒：`/api/cron/daily-sync` 同步報價後自動檢查一次，設定頁的 `Check Prices` 可手動檢查。至少一個管道送達後才關閉提醒；沒有送達、沒有報價或報價過舊時保持啟用，原因顯示在自選股頁
 - test endpoint：`POST /api/system/test-notify`
 - channel status dashboard：`/settings/notifications`
 
@@ -195,8 +196,22 @@ npx prisma db push
 
 ```env
 DATABASE_URL="file:./dev.db"
-LINE_NOTIFY_TOKEN="your_token_here"   # 選填：LINE 通知
+# 通知管道（選填，至少設定一個才收得到到價提醒）
+LINE_CHANNEL_ACCESS_TOKEN="your_token_here"   # LINE Developers Console → Messaging API channel → Channel access token
+LINE_TO_USER_ID="Uxxxxxxxx"                   # 同一個 channel → Basic settings → Your user ID
+NOTIFY_WEBHOOK_URL="https://example.com/hook"
+NOTIFY_EMAIL_TO="you@example.com"             # 另需 NOTIFY_SMTP_HOST / NOTIFY_SMTP_USER / NOTIFY_SMTP_PASS
 OPENAI_API_KEY="your_key_here"        # 選填：AI 情緒分析
+```
+
+LINE Notify 已於 2025-03-31 停止服務，舊的 `LINE_NOTIFY_TOKEN`、`NOTIFY_LINE_TOKEN` 不再使用。LINE 改用 [Messaging API](https://developers.line.biz/en/docs/messaging-api/)：建立 LINE 官方帳號與 Messaging API channel，用自己的 LINE 把該官方帳號加為好友，再填上面兩個變數。
+
+既有資料庫更新程式後要套用新的 migration（到價提醒多了四個欄位），否則提醒讀取會失敗：以 `prisma db push` 建立的資料庫再跑一次 `npx prisma db push`，以 migration 建立的跑 `npx prisma migrate deploy`。
+
+不在 Vercel 上執行時，用自己的排程在每個交易日收盤後呼叫：
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" -H "x-task-id: daily-sync" http://localhost:3000/api/cron/daily-sync
 ```
 
 ### 啟動

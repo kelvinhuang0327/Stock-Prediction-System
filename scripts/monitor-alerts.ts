@@ -1,7 +1,8 @@
 
 import { prisma } from '../src/lib/prisma';
 import { marketStatusService } from '../src/lib/services/MarketStatusService';
-import { notificationService } from '../src/lib/services/NotificationService';
+import { toTaiwanDateIso } from '../src/lib/market/twTradingCalendar';
+import { deliverMessage, describeDeliveryFailure } from '../src/lib/notify/NotificationDeliveryEngine';
 import { strategyScreeningService } from '../src/lib/services/StrategyScreeningService';
 
 // Run the Monitor
@@ -58,7 +59,17 @@ async function run() {
     if (alerts.length > 0) {
         console.log(`Triggering ${alerts.length} alerts...`);
         const message = alerts.join('\n\n');
-        await notificationService.sendLineMessage(message);
+        console.log(message);
+        const result = await deliverMessage({
+            kind: 'watchdog',
+            title: 'System Watchdog',
+            body: message,
+            reportDate: toTaiwanDateIso(new Date()),
+            severity: 'warning',
+            alertCount: alerts.length,
+        });
+        const failure = describeDeliveryFailure(result);
+        console.log(failure === null ? 'Notification sent.' : `Notification not sent: ${failure}`);
     } else {
         console.log("✅ System Nominal. No alerts triggered.");
     }

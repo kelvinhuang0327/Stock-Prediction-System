@@ -183,7 +183,7 @@ export class NodemailerEmailProvider implements DeliveryProvider {
   private timeoutMs: number;
 
   constructor(options?: { to?: string; timeoutMs?: number }) {
-    this.target = options?.to ?? process.env.NOTIFY_EMAIL_TO ?? null;
+    this.target = options?.to ?? (process.env.NOTIFY_EMAIL_TO || null);
     this.smtpConfig = readSmtpConfig();
     this.timeoutMs = options?.timeoutMs ?? 15_000;
   }

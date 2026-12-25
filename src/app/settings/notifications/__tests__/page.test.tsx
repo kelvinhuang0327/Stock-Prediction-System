@@ -18,7 +18,7 @@ function notificationStatus() {
         lastDelivery: { status: 'failed', sentAt, alertCount: 2, retryCount: 1, errorMessage: 'timeout', reportDate: '2026-11-09' },
       },
       {
-        channel: 'line_text', label: 'LINE Notify', payloadType: 'text', configured: false,
+        channel: 'line_text', label: 'LINE', payloadType: 'text', configured: false,
         targetMasked: null, lastDelivery: null,
       },
       {
@@ -100,7 +100,7 @@ describe('NotificationsSettingsPage', () => {
 
     expect(screen.getByText('通知設定')).toBeInTheDocument();
     expect(screen.getByText('Webhook primary')).toBeInTheDocument();
-    expect(screen.getAllByText('LINE Notify').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('LINE').length).toBeGreaterThan(0);
     expect(screen.getByText(/smtp\.example\.com:587/)).toBeInTheDocument();
     expect(screen.getByText(/smtp\.example\.com:587 \(SSL\)/)).toBeInTheDocument();
     expect(screen.getByText('timeout')).toBeInTheDocument();

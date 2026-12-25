@@ -44,7 +44,10 @@ You can adjust these constants to fit your style:
 A: Ensure you have data. Run `debug:twse` to verify connectivity (though real data usually comes from your detailed data pipeline). The mock data is used if no DB data exists.
 
 **Q: I didn't get a LINE notification.**
-A: Check `.env` for `LINE_NOTIFY_TOKEN`. Also check `logs/notifications.log` to see if the system *tried* to send it.
+A: LINE Notify was shut down on 2025-03-31, so old Notify tokens no longer work. Set `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_TO_USER_ID` (LINE Messaging API) in `.env`, add your LINE Official Account as a friend, and press "Test Alert" on the settings page. Every attempt and its error is listed under Settings → 管理通知.
+
+**Q: My price alert did not fire.**
+A: The watchlist page shows when each alert was last checked, why it did not trigger, and the last send error. Alerts are checked against the closing price after each daily sync, or when you press "Check Prices" on the settings page. An alert closes only after at least one channel delivers it.
 
 **Q: "Market Correction" warning appeared.**
 A: This is normal. The system automatically reduced your suggested position size by 50%. You can still trade, just smaller.

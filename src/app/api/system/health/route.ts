@@ -14,6 +14,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { apiCache } from '@/lib/cache';
+import { getLineConfigStatus } from '@/lib/notify/LineProvider';
 import {
   safeChipCount,
   safeRevenueCount,
@@ -199,7 +200,7 @@ export async function GET() {
       const configured = ch === 'webhook'
         ? !!process.env.NOTIFY_WEBHOOK_URL
         : ch === 'line_text'
-        ? !!process.env.NOTIFY_LINE_TOKEN
+        ? getLineConfigStatus().configured
         : ch === 'email'
         ? !!process.env.NOTIFY_EMAIL_TO
         : false;

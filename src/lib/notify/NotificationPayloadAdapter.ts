@@ -5,7 +5,7 @@
  * Does NOT send notifications — only formats them.
  *
  * Supported output formats:
- *   - plainText: for LINE Notify, SMS, basic webhook
+ *   - plainText: for LINE, SMS, basic webhook
  *   - markdown:  for email digest, rich webhook
  *   - structured: for dashboard widget, JSON webhook
  *
@@ -20,10 +20,10 @@ import { APP_NAME, APP_DISCLAIMER } from '@/lib/config/app';
 
 // ─── Types ────────────────────────────────────────────────────────
 
-export type DeliveryChannel = 'line_notify' | 'email' | 'webhook' | 'dashboard';
+export type DeliveryChannel = 'line_text' | 'email' | 'webhook' | 'dashboard';
 
 export interface PlainTextPayload {
-  channel: 'line_notify' | 'sms';
+  channel: 'line_text' | 'sms';
   text: string;          // single string, max ~500 chars for LINE
   truncated: boolean;
 }
@@ -102,7 +102,7 @@ export function formatAsPlainText(result: DailyAlertsResult): PlainTextPayload {
   const truncated = text.length > MAX_LINE_CHARS;
 
   return {
-    channel: 'line_notify',
+    channel: 'line_text',
     text: truncated ? text.slice(0, MAX_LINE_CHARS - 3) + '...' : text,
     truncated,
   };
@@ -189,6 +189,44 @@ export function formatAsStructured(result: DailyAlertsResult): StructuredPayload
     previousSnapshotDate: result.previousSnapshotDate,
     limitations: result.limitations,
     generatedAt: result.generatedAt,
+    disclaimer: DISCLAIMER,
+  };
+}
+
+// ─── Free-form messages ───────────────────────────────────────────
+
+/** A message that is not a DailyAlertsResult: price alerts, watchdog, briefing, test. */
+export interface NotificationMessage {
+  /** Machine-readable source, e.g. "price_alert"; stored in the delivery log. */
+  kind: string;
+  title: string;
+  /** One line per point; markdown list syntax is fine. */
+  body: string;
+  /** YYYY-MM-DD the message refers to */
+  reportDate: string;
+  severity?: AlertSeverity;
+  alertCount?: number;
+  metadata?: Record<string, unknown>;
+}
+
+export function formatMessageAsPlainText(message: NotificationMessage): string {
+  return [message.title, '', message.body, '', DISCLAIMER].join('\n');
+}
+
+/** The email provider takes the subject from the first "# " line. */
+export function formatMessageAsMarkdown(message: NotificationMessage): string {
+  return [`# ${message.title}`, '', message.body, '', '---', `_${DISCLAIMER}_`].join('\n');
+}
+
+export function formatMessageAsStructured(message: NotificationMessage) {
+  return {
+    channel: 'webhook' as const,
+    kind: message.kind,
+    reportDate: message.reportDate,
+    overallSeverity: message.severity ?? 'info',
+    title: message.title,
+    message: message.body,
+    alertCount: message.alertCount ?? 1,
     disclaimer: DISCLAIMER,
   };
 }
