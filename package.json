@@ -73,7 +73,7 @@
     "eslint-config-next": "16.5.3",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
