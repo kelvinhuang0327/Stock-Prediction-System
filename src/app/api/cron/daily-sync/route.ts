@@ -4,7 +4,8 @@
  * 由 Vercel Cron 或外部排程器觸發
  * 執行每日資料同步：基本資料、報價、指標、指數、營收
  * 
- * 安全機制：驗證 CRON_SECRET header
+ * 安全機制：驗證 CRON_SECRET header；SafetyGuard 要求 taskId
+ * （x-task-id header 或 ?taskId=；Vercel Cron 不帶 taskId，由排程 header 產生）
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,6 +15,7 @@ import { syncService } from '@/lib/services/syncService';
 import { createDailySnapshot } from '@/lib/report/DailySnapshotEngine';
 import { generateDailyAlerts } from '@/lib/notify/DailyAlertEngine';
 import { deliverAlerts } from '@/lib/notify/NotificationDeliveryEngine';
+import { checkPriceAlerts } from '@/lib/services/PriceAlertService';
 import { DataRetentionService } from '@/lib/data/DataRetentionService';
 import { syncAndStoreEvents } from '@/lib/events/EventIngestionService';
 import { createPortfolioImpactSnapshot } from '@/lib/portfolio/PortfolioImpactSnapshotEngine';
@@ -39,6 +41,24 @@ export function buildDailySyncJobs(): SyncJob[] {
       execute: async () => {
         const result = await syncService.syncDailyQuotes();
         return { records: typeof result === 'number' ? result : 0 };
+      },
+    },
+    {
+      // Right after the quotes, so later jobs cannot use up the time limit first.
+      endpoint: 'price_alerts',
+      priority: 2.5,
+      description: '到價提醒檢查與發送',
+      execute: async () => {
+        const result = await checkPriceAlerts();
+        return {
+          records: result.checked,
+          metadata: {
+            triggered: result.triggered,
+            delivered: result.delivered,
+            undelivered: result.undelivered,
+            skipped: result.skipped,
+          },
+        };
       },
     },
     {
@@ -216,6 +236,18 @@ export function buildDailySyncJobs(): SyncJob[] {
   ];
 }
 
+/**
+ * SafetyGuard blocks a state-changing run without a trackable taskId. Vercel Cron cannot send
+ * one, but it marks every scheduled request with x-vercel-cron-schedule, so name the run after it.
+ */
+function resolveTaskId(req: NextRequest): string | undefined {
+  const explicit = req.headers.get('x-task-id') ?? req.nextUrl.searchParams.get('taskId');
+  if (explicit) return explicit;
+  return req.headers.get('x-vercel-cron-schedule')
+    ? `vercel-cron-daily-sync-${new Date().toISOString().slice(0, 10)}`
+    : undefined;
+}
+
 export async function GET(req: NextRequest) {
   try {
     // Verify cron secret (optional security layer)
@@ -227,7 +259,7 @@ export async function GET(req: NextRequest) {
     }
 
     // T-04 Safety Guard: evaluate before executing any sync jobs
-    const taskId = req.headers.get('x-task-id') ?? req.nextUrl.searchParams.get('taskId') ?? undefined;
+    const taskId = resolveTaskId(req);
     const safeRun = process.env.SAFE_RUN === 'true' || req.nextUrl.searchParams.get('safeRun') === 'true';
 
     const safety = evaluateSafetyMode({

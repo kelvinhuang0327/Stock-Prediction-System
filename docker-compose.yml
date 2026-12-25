@@ -20,7 +20,8 @@ services:
       # Use the mounted volume DB
       - DATABASE_URL=file:./prisma/dev.db
       - NODE_ENV=production
-      # - LINE_NOTIFY_TOKEN=${LINE_NOTIFY_TOKEN}
+      # - LINE_CHANNEL_ACCESS_TOKEN=${LINE_CHANNEL_ACCESS_TOKEN}
+      # - LINE_TO_USER_ID=${LINE_TO_USER_ID}
       # - OPENAI_API_KEY=${OPENAI_API_KEY}
     # Optional: Run migration on start (usually better to do manually or via init script)
     # command: sh -c "npx prisma db push && node server.js"

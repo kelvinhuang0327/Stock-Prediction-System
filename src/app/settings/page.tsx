@@ -169,7 +169,7 @@ export default function SettingsPage() {
                                     </button>
                                 </div>
                             </div>
-                            <p className="text-xs text-slate-500">Sends a test message to your configured LINE Notify group. For full notification management, use the 管理通知 page.</p>
+                            <p className="text-xs text-slate-500">Sends a test message to every configured channel (LINE, webhook, email). For full notification management, use the 管理通知 page.</p>
                         </div>
 
                         <div className="p-4 border rounded-xl hover:bg-slate-50 transition-colors">
@@ -184,7 +184,7 @@ export default function SettingsPage() {
                                             const res = await fetch('/api/monitor/run');
                                             const data = await res.json();
                                             if (res.ok) {
-                                                setMessage({ type: 'success', text: `Checked ${data.checked} alerts. Triggered: ${data.triggered}` });
+                                                setMessage({ type: data.undelivered > 0 ? 'error' : 'success', text: `Checked ${data.checked} alerts. Triggered: ${data.triggered}, sent: ${data.delivered}, not sent: ${data.undelivered}, no usable quote: ${data.skipped}` });
                                             } else {
                                                 setMessage({ type: 'error', text: 'Monitor Failed' });
                                             }
@@ -197,7 +197,7 @@ export default function SettingsPage() {
                                     Check Prices
                                 </button>
                             </div>
-                            <p className="text-xs text-slate-500">Manually trigger the Smart Alert System to scan for price targets.</p>
+                            <p className="text-xs text-slate-500">Checks price alerts now. The daily sync also checks them after each trading day&apos;s quotes arrive.</p>
                         </div>
                     </div>
                 </div>

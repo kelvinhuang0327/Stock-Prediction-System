@@ -8,7 +8,8 @@ export async function GET() {
             where: { isActive: true },
             orderBy: { createdAt: 'desc' }
         });
-        return NextResponse.json(alerts);
+        // The UI type calls these fields value/enabled.
+        return NextResponse.json(alerts.map(a => ({ ...a, value: a.target, enabled: a.isActive })));
     } catch {
         return NextResponse.json({ error: 'Failed to fetch alerts' }, { status: 500 });
     }

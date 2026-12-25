@@ -10,6 +10,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSmtpConfigStatus } from '@/lib/notify/EmailProvider';
+import { getLineConfigStatus } from '@/lib/notify/LineProvider';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,7 @@ interface ChannelInfo {
 function buildChannelInfo(): ChannelInfo[] {
   const webhookUrl = process.env.NOTIFY_WEBHOOK_URL ?? null;
   const emailTo = process.env.NOTIFY_EMAIL_TO ?? null;
-  const lineToken = process.env.NOTIFY_LINE_TOKEN ?? null;
+  const line = getLineConfigStatus();
   const smtp = getSmtpConfigStatus();
 
   // Email is "configured" only when BOTH recipient AND SMTP are set
@@ -75,10 +76,11 @@ function buildChannelInfo(): ChannelInfo[] {
     },
     {
       channel: 'line_text',
-      label: 'LINE Notify',
+      label: 'LINE',
       payloadType: 'plainText',
-      configured: !!lineToken,
-      targetMasked: lineToken ? 'configured (token hidden)' : null,
+      configured: line.configured,
+      targetMasked: line.targetMasked,
+      note: line.configured ? undefined : `尚未設定 ${line.missing.join(' / ')}`,
     },
     {
       channel: 'email',

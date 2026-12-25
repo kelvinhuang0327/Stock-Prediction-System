@@ -1,8 +1,9 @@
 /**
  * NotificationDeliveryEngine
  *
- * Delivery layer — receives DailyAlertsResult, formats via NotificationPayloadAdapter,
- * dispatches to configured providers, and writes NotificationDeliveryLog.
+ * The only code path that sends notifications. deliverAlerts() takes a DailyAlertsResult and
+ * deliverMessage() a free-form message; both format via NotificationPayloadAdapter,
+ * dispatch to configured providers, and write NotificationDeliveryLog.
  *
  * Design principles:
  * - Providers are pluggable; adding a new channel requires only a new provider class
@@ -18,6 +19,10 @@ import {
   formatAsPlainText,
   formatAsMarkdown,
   formatAsStructured,
+  formatMessageAsPlainText,
+  formatMessageAsMarkdown,
+  formatMessageAsStructured,
+  type NotificationMessage,
 } from './NotificationPayloadAdapter';
 
 // ─── Provider Interface ───────────────────────────────────────────
@@ -27,6 +32,8 @@ export interface DeliveryResult {
   statusCode?: number;
   error?: string;
   responseBody?: string;
+  /** false when another attempt cannot change the result (e.g. a rejected token) */
+  retryable?: boolean;
 }
 
 export interface DeliveryProvider {
@@ -48,7 +55,7 @@ export class WebhookDeliveryProvider implements DeliveryProvider {
   private timeoutMs: number;
 
   constructor(options?: { url?: string; headers?: Record<string, string>; timeoutMs?: number }) {
-    this.target = options?.url ?? process.env.NOTIFY_WEBHOOK_URL ?? null;
+    this.target = options?.url ?? (process.env.NOTIFY_WEBHOOK_URL || null);
     this.headers = options?.headers ?? this.defaultHeaders();
     this.timeoutMs = options?.timeoutMs ?? 10_000;
   }
@@ -98,41 +105,10 @@ export class WebhookDeliveryProvider implements DeliveryProvider {
 export { NodemailerEmailProvider as EmailDeliveryProvider } from './EmailProvider';
 import { NodemailerEmailProvider as EmailDeliveryProvider } from './EmailProvider';
 
-// ─── LINE Text Provider (stub) ────────────────────────────────────
+// ─── LINE Provider ────────────────────────────────────────────────
 
-export class LineTextDeliveryProvider implements DeliveryProvider {
-  readonly channel = 'line_text';
-  readonly payloadType = 'plainText' as const;
-  readonly target: string | null;
-
-  constructor(options?: { token?: string }) {
-    this.target = options?.token ?? process.env.NOTIFY_LINE_TOKEN ?? null;
-  }
-
-  async send(payload: string): Promise<DeliveryResult> {
-    if (!this.target) {
-      return { success: false, error: 'NOTIFY_LINE_TOKEN not configured' };
-    }
-    try {
-      const res = await fetch('https://notify-api.line.me/api/notify', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.target}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: new URLSearchParams({ message: payload }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      const body = await res.text().catch(() => '');
-      if (!res.ok) {
-        return { success: false, statusCode: res.status, error: `LINE API ${res.status}`, responseBody: body.slice(0, 300) };
-      }
-      return { success: true, statusCode: res.status };
-    } catch (err) {
-      return { success: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  }
-}
+export { LineMessagingProvider as LineTextDeliveryProvider } from './LineProvider';
+import { LineMessagingProvider as LineTextDeliveryProvider } from './LineProvider';
 
 // ─── Delivery Engine ──────────────────────────────────────────────
 
@@ -171,23 +147,22 @@ function countDeliverableAlerts(result: DailyAlertsResult): number {
   return result.alerts.length + autonomousAlertCount;
 }
 
+type PayloadType = DeliveryProvider['payloadType'];
+
+/** What one delivery sends and logs, independent of where the content came from. */
+interface Dispatch {
+  reportDate: string;
+  alertCount: number;
+  metadata: Record<string, unknown>;
+  buildPayload: (type: PayloadType) => string;
+}
+
 export async function deliverAlerts(
   alertsResult: DailyAlertsResult,
   options?: DeliveryEngineOptions,
 ): Promise<DeliveryEngineResult> {
-  const maxRetries = options?.maxRetries ?? 2;
-  const retryDelayMs = options?.retryDelayMs ?? 2_000;
   const sendWhenEmpty = options?.sendWhenEmpty ?? false;
   const minAlerts = options?.minAlerts ?? 0;
-
-  // Default providers: pick up env-configured channels
-  const providers: DeliveryProvider[] = options?.providers ?? [
-    new WebhookDeliveryProvider(),
-    new EmailDeliveryProvider(),
-    new LineTextDeliveryProvider(),
-  ];
-
-  const channels: ChannelDeliveryReport[] = [];
   const alertCount = countDeliverableAlerts(alertsResult);
 
   // Skip delivery if no alerts and not forced
@@ -195,110 +170,157 @@ export async function deliverAlerts(
     return {
       reportDate: alertsResult.reportDate,
       alertCount,
-      channels,
+      channels: [],
       skippedReason: `Alert count ${alertCount} below minimum threshold ${minAlerts}`,
       generatedAt: new Date().toISOString(),
     };
   }
 
+  return dispatchToChannels(
+    {
+      reportDate: alertsResult.reportDate,
+      alertCount,
+      metadata: {
+        overallSeverity: alertsResult.overallSeverity,
+        comparisonAvailable: alertsResult.comparisonAvailable,
+        summarySnippet: alertsResult.summary.slice(0, 100),
+      },
+      buildPayload: (type) => {
+        if (type === 'structured') return JSON.stringify(formatAsStructured(alertsResult));
+        if (type === 'markdown') return formatAsMarkdown(alertsResult).body;
+        return formatAsPlainText(alertsResult).text;
+      },
+    },
+    options,
+  );
+}
+
+/** Sends a free-form message (price alerts, watchdog, briefing, test) to every configured channel. */
+export async function deliverMessage(
+  message: NotificationMessage,
+  options?: Pick<DeliveryEngineOptions, 'providers' | 'maxRetries' | 'retryDelayMs'>,
+): Promise<DeliveryEngineResult> {
+  return dispatchToChannels(
+    {
+      reportDate: message.reportDate,
+      alertCount: message.alertCount ?? 1,
+      metadata: {
+        kind: message.kind,
+        overallSeverity: message.severity ?? 'info',
+        summarySnippet: message.title.slice(0, 100),
+        ...message.metadata,
+      },
+      buildPayload: (type) => {
+        if (type === 'structured') return JSON.stringify(formatMessageAsStructured(message));
+        if (type === 'markdown') return formatMessageAsMarkdown(message);
+        return formatMessageAsPlainText(message);
+      },
+    },
+    options,
+  );
+}
+
+/** True when at least one channel confirmed the send; "skipped" never counts. */
+export function wasDelivered(result: DeliveryEngineResult): boolean {
+  return result.channels.some(c => c.status === 'success');
+}
+
+/** One-line reason why no channel succeeded, or null when one did. */
+export function describeDeliveryFailure(result: DeliveryEngineResult): string | null {
+  if (wasDelivered(result)) return null;
+  const failed = result.channels.filter(c => c.status === 'failed');
+  if (failed.length === 0) return '尚未設定任何通知管道';
+  return failed.map(c => `${c.channel}: ${c.error ?? 'unknown error'}`).join('；');
+}
+
+async function dispatchToChannels(
+  dispatch: Dispatch,
+  options?: DeliveryEngineOptions,
+): Promise<DeliveryEngineResult> {
+  const maxRetries = options?.maxRetries ?? 2;
+  const retryDelayMs = options?.retryDelayMs ?? 2_000;
+  const providers = options?.providers ?? buildDefaultProviders();
+  const channels: ChannelDeliveryReport[] = [];
+
   for (const provider of providers) {
-    // Skip unconfigured providers
-    if (provider.target === null) {
-      const report: ChannelDeliveryReport = {
-        channel: provider.channel,
-        target: 'unconfigured',
-        payloadType: provider.payloadType,
-        status: 'skipped',
-        retryCount: 0,
-        error: `Channel not configured (env var missing)`,
-      };
-      channels.push(report);
-      await writeDeliveryLog(alertsResult, provider, report, alertCount);
-      continue;
-    }
-
-    // Build payload
-    let payloadStr: string;
-    try {
-      if (provider.payloadType === 'structured') {
-        payloadStr = JSON.stringify(formatAsStructured(alertsResult));
-      } else if (provider.payloadType === 'markdown') {
-        const md = formatAsMarkdown(alertsResult);
-        payloadStr = JSON.stringify(md);
-      } else {
-        const pt = formatAsPlainText(alertsResult);
-        payloadStr = pt.text;
-      }
-    } catch (fmtErr) {
-      const report: ChannelDeliveryReport = {
-        channel: provider.channel,
-        target: provider.target,
-        payloadType: provider.payloadType,
-        status: 'failed',
-        retryCount: 0,
-        error: `Payload format error: ${fmtErr instanceof Error ? fmtErr.message : String(fmtErr)}`,
-      };
-      channels.push(report);
-      await writeDeliveryLog(alertsResult, provider, report, alertCount);
-      continue;
-    }
-
-    // Attempt delivery with retry
-    let lastResult: DeliveryResult = { success: false, error: 'No attempt made' };
-    let attempt = 0;
-
-    while (attempt <= maxRetries) {
-      lastResult = await provider.send(payloadStr);
-      if (lastResult.success) break;
-      attempt++;
-      if (attempt <= maxRetries) await sleep(retryDelayMs * attempt);
-    }
-
-    const report: ChannelDeliveryReport = {
-      channel: provider.channel,
-      target: provider.target,
-      payloadType: provider.payloadType,
-      status: lastResult.success ? 'success' : 'failed',
-      retryCount: attempt,
-      error: lastResult.success ? undefined : lastResult.error,
-    };
+    const report = await sendThroughProvider(provider, dispatch, maxRetries, retryDelayMs);
     channels.push(report);
-    const logEntry = await writeDeliveryLog(alertsResult, provider, report, alertCount);
+    const logEntry = await writeDeliveryLog(dispatch, report);
     if (logEntry) report.logId = logEntry.id;
   }
 
   return {
-    reportDate: alertsResult.reportDate,
-    alertCount,
+    reportDate: dispatch.reportDate,
+    alertCount: dispatch.alertCount,
     channels,
     generatedAt: new Date().toISOString(),
   };
 }
 
+async function sendThroughProvider(
+  provider: DeliveryProvider,
+  dispatch: Dispatch,
+  maxRetries: number,
+  retryDelayMs: number,
+): Promise<ChannelDeliveryReport> {
+  const base = { channel: provider.channel, payloadType: provider.payloadType };
+
+  if (provider.target === null) {
+    return {
+      ...base,
+      target: 'unconfigured',
+      status: 'skipped',
+      retryCount: 0,
+      error: `Channel not configured (env var missing)`,
+    };
+  }
+
+  let payload: string;
+  try {
+    payload = dispatch.buildPayload(provider.payloadType);
+  } catch (fmtErr) {
+    return {
+      ...base,
+      target: provider.target,
+      status: 'failed',
+      retryCount: 0,
+      error: `Payload format error: ${fmtErr instanceof Error ? fmtErr.message : String(fmtErr)}`,
+    };
+  }
+
+  let lastResult: DeliveryResult = { success: false, error: 'No attempt made' };
+  let attempt = 0;
+  while (attempt <= maxRetries) {
+    lastResult = await provider.send(payload);
+    if (lastResult.success || lastResult.retryable === false) break;
+    attempt++;
+    if (attempt <= maxRetries) await sleep(retryDelayMs * attempt);
+  }
+
+  return {
+    ...base,
+    target: provider.target,
+    status: lastResult.success ? 'success' : 'failed',
+    retryCount: attempt,
+    error: lastResult.success ? undefined : lastResult.error,
+  };
+}
+
 // ─── Log Writer ───────────────────────────────────────────────────
 
-async function writeDeliveryLog(
-  result: DailyAlertsResult,
-  provider: DeliveryProvider,
-  report: ChannelDeliveryReport,
-  alertCount: number,
-) {
+async function writeDeliveryLog(dispatch: Dispatch, report: ChannelDeliveryReport) {
   try {
     return await prisma.notificationDeliveryLog.create({
       data: {
-        channel: provider.channel,
+        channel: report.channel,
         target: report.target,
-        payloadType: provider.payloadType,
+        payloadType: report.payloadType,
         status: report.status,
         errorMessage: report.error ?? null,
         retryCount: report.retryCount,
-        alertCount,
-        reportDate: result.reportDate,
-        metadata: JSON.stringify({
-          overallSeverity: result.overallSeverity,
-          comparisonAvailable: result.comparisonAvailable,
-          summarySnippet: result.summary.slice(0, 100),
-        }),
+        alertCount: dispatch.alertCount,
+        reportDate: dispatch.reportDate,
+        metadata: JSON.stringify(dispatch.metadata),
       },
     });
   } catch (dbErr) {

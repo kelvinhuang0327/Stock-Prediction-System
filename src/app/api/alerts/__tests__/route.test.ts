@@ -35,6 +35,16 @@ describe('/api/alerts', () => {
     });
   });
 
+  it('returns the fields the watchlist panel reads', async () => {
+    const row = {
+      id: 1, symbol: '2330', type: 'above', target: 1000, isActive: true,
+      lastCheckedAt: '2026-12-24T07:00:00.000Z', lastCheckNote: '未達條件', lastDeliveryError: null,
+    };
+    mockFindMany.mockResolvedValue([row]);
+    const { GET } = await import('../route');
+    expect(await (await GET()).json()).toEqual([{ ...row, value: 1000, enabled: true }]);
+  });
+
   it('returns an error when alert listing fails', async () => {
     mockFindMany.mockRejectedValue(new Error('database unavailable'));
     const { GET } = await import('../route');

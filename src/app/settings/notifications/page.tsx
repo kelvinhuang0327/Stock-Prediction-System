@@ -217,7 +217,7 @@ function TestSendPanel({ onTrigger }: { onTrigger: (channel: string | null) => P
           >
             <option value="all">全部已設定 channels</option>
             <option value="webhook">Webhook</option>
-            <option value="line_text">LINE Notify</option>
+            <option value="line_text">LINE</option>
             <option value="email">Email</option>
           </select>
         </div>
@@ -291,7 +291,7 @@ function DeliveryLogTable() {
           className="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-background">
           <option value="">全部 Channel</option>
           <option value="webhook">Webhook</option>
-          <option value="line_text">LINE Notify</option>
+          <option value="line_text">LINE</option>
           <option value="email">Email</option>
         </select>
         <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(0); }}
@@ -570,12 +570,13 @@ export default function NotificationsSettingsPage() {
           <Info className="h-3.5 w-3.5" />設定說明與限制
         </div>
         <ul className="space-y-0.5 list-disc list-inside">
-          <li>通知設定透過環境變數控制（NOTIFY_WEBHOOK_URL / NOTIFY_LINE_TOKEN / NOTIFY_EMAIL_TO）</li>
+          <li>通知設定透過環境變數控制（NOTIFY_WEBHOOK_URL / LINE_CHANNEL_ACCESS_TOKEN + LINE_TO_USER_ID / NOTIFY_EMAIL_TO）</li>
+          <li>LINE 使用 Messaging API 推播；LINE Notify 已於 2025-03-31 停止服務，舊的 token 不能沿用</li>
           <li>Token / 完整 URL 不會顯示於此頁面，僅顯示遮罩摘要</li>
           <li>Email 使用 Nodemailer (SMTP)；需設定 NOTIFY_SMTP_HOST / NOTIFY_SMTP_USER / NOTIFY_SMTP_PASS</li>
           <li>支援 Gmail (port 587 STARTTLS) 及 port 465 SSL；使用 Gmail 需開啟「應用程式密碼」</li>
           <li>所有通知內容均為研究摘要，不構成投資建議</li>
-          <li>daily_alerts job 由 /api/cron/daily-sync 排程觸發（priority 7）</li>
+          <li>daily_alerts job 由 /api/cron/daily-sync 排程觸發；到價提醒（price_alerts job）在同一排程的報價同步後檢查</li>
         </ul>
       </GlassCard>
     </div>
