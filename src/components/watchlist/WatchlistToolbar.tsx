@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Plus, Zap, Clock, Database, HardDrive, Download } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Zap, Clock, Database, HardDrive, Download, CalendarDays } from 'lucide-react';
 import { MigrationStatus } from '@/types/watchlist';
 
 interface Props {
@@ -37,6 +38,14 @@ export function WatchlistToolbar({ dbLastUpdated, isAnalyzing, onRefresh, onAddS
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    {useDbSource && (
+                        <Link
+                            href="/report/weekly"
+                            className="flex items-center gap-2 border px-4 py-2 rounded-md hover:bg-accent transition-colors"
+                        >
+                            <CalendarDays className="w-4 h-4" /> 每週回顧
+                        </Link>
+                    )}
                     {canExportTrades && (
                         <a
                             href="/api/watchlist/trades/export"
