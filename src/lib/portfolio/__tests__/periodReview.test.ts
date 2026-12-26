@@ -300,7 +300,7 @@ describe('reviewPeriod', () => {
 
   it.each([
     ['週一還沒收盤', '2026-03-10', '2026-03-08'],
-    ['週一休市，週二還沒收盤', '2025-02-04', '2025-02-03'],
+    ['週一休市，週二還沒收盤', '2025-10-07', '2025-10-06'],
   ])('還沒有收盤資料：%s', (_name, day, latestDay) => {
     const review = reviewPeriod(input([stock([held()])], { ...weekOf(day), latestDay }));
     expect(review).toMatchObject({ status: 'pending', headline: '這週還沒有收盤資料。', totals: null, returnPct: null });
