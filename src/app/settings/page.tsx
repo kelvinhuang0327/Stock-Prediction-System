@@ -213,7 +213,7 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-4 border rounded-xl hover:bg-slate-50 transition-colors">
                         <div className="font-bold text-slate-800 mb-2">Backup Data</div>
-                        <p className="text-xs text-slate-500 mb-4">Export your Watchlist and Alerts to a JSON file.</p>
+                        <p className="text-xs text-slate-500 mb-4">Export your Watchlist, Trades and Alerts to a JSON file.</p>
                         <a
                             href="/api/system/backup"
                             target="_blank"
@@ -236,7 +236,7 @@ export default function SettingsPage() {
                                     const file = e.target.files?.[0];
                                     if (!file) return;
 
-                                    if (!confirm('WARNING: This will overwrite your current Watchlist and Alerts. Continue?')) {
+                                    if (!confirm('WARNING: This will overwrite your current Watchlist, Trades and Alerts. Continue?')) {
                                         e.target.value = '';
                                         return;
                                     }
@@ -250,11 +250,12 @@ export default function SettingsPage() {
                                                 headers: { 'Content-Type': 'application/json' },
                                                 body: JSON.stringify(json)
                                             });
+                                            const result = await res.json().catch(() => null);
                                             if (res.ok) {
-                                                setMessage({ type: 'success', text: 'Restore Successful!' });
-                                                setTimeout(() => window.location.reload(), 1500);
+                                                setMessage({ type: 'success', text: result?.message ?? 'Restore Successful!' });
+                                                setTimeout(() => window.location.reload(), result?.trades?.kept || result?.trades?.skipped ? 6000 : 1500);
                                             } else {
-                                                setMessage({ type: 'error', text: 'Restore Failed' });
+                                                setMessage({ type: 'error', text: result?.error ?? 'Restore Failed' });
                                             }
                                         } catch {
                                             setMessage({ type: 'error', text: 'Invalid File' });

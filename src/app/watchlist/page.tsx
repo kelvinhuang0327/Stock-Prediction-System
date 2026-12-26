@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AddStockDialog } from '@/components/watchlist/AddStockDialog';
 import { PriceAlertDialog } from '@/components/watchlist/PriceAlertDialog';
 import { EditHoldingsDialog } from '@/components/watchlist/EditHoldingsDialog';
+import { TradeLedgerDialog } from '@/components/watchlist/TradeLedgerDialog';
 import { useWatchlistData } from '@/hooks/useWatchlistData';
 import { useWatchlistAlerts } from '@/hooks/useWatchlistAlerts';
 import { WatchlistToolbar } from '@/components/watchlist/WatchlistToolbar';
@@ -35,11 +36,12 @@ export default function WatchlistPage() {
         isAnalyzing,
         dbLastUpdated,
         portfolioSummary,
-        addStock, removeStock, updateHoldings,
+        addStock, removeStock, updateHoldings, refreshHoldings,
         refreshAnalysis,
         migrationStatus,
         migrationMessage,
         useDbSource,
+        ledgerError,
     } = useWatchlistData();
 
     const { alerts, saveAlert, deleteAlert } = useWatchlistAlerts();
@@ -63,6 +65,15 @@ export default function WatchlistPage() {
         setIsAlertDialogOpen(true);
     };
 
+    const handleRemove = (symbol: string) => {
+        const row = rows.find(r => r.symbol === symbol);
+        if (row?.tradeCount) {
+            const held = row.hasHoldings ? `目前持有的 ${row.quantity!.toLocaleString()} 股會停止計入市值和未實現損益。` : '';
+            if (!confirm(`從自選股移除 ${row.name}？${held}${row.tradeCount} 筆交易記錄會保留，重新加入後會恢復。`)) return;
+        }
+        void removeStock(symbol);
+    };
+
     // ── Render ──
     return (
         <div className="space-y-6 max-w-7xl mx-auto pb-20">
@@ -74,6 +85,8 @@ export default function WatchlistPage() {
                 migrationStatus={migrationStatus}
                 migrationMessage={migrationMessage}
                 useDbSource={useDbSource}
+                canExportTrades={!!portfolioSummary.trades?.tradeCount}
+                ledgerError={ledgerError}
             />
 
             <WatchlistSummaryCards summary={portfolioSummary} />
@@ -98,7 +111,7 @@ export default function WatchlistPage() {
                     onSort={toggleSort}
                     onEditHoldings={handleEditHoldings}
                     onSetAlert={handleSetAlert}
-                    onRemove={removeStock}
+                    onRemove={handleRemove}
                 />
             </div>
 
@@ -116,8 +129,18 @@ export default function WatchlistPage() {
                 stock={selectedStock}
                 onSave={saveAlert}
             />
+            {useDbSource && isHoldingsDialogOpen && selectedStock && (
+                <TradeLedgerDialog
+                    key={selectedStock.symbol}
+                    stock={selectedStock}
+                    price={rows.find(r => r.symbol === selectedStock.symbol)?.price ?? selectedStock.price}
+                    onClose={() => setIsHoldingsDialogOpen(false)}
+                    onChanged={refreshHoldings}
+                />
+            )}
+            {/* Without the database there is no ledger; the browser keeps one average cost per stock. */}
             <EditHoldingsDialog
-                isOpen={isHoldingsDialogOpen}
+                isOpen={!useDbSource && isHoldingsDialogOpen}
                 onClose={() => setIsHoldingsDialogOpen(false)}
                 stock={selectedStock}
                 currentHoldings={selectedStock?.avgCost && selectedStock?.quantity ? { avgCost: selectedStock.avgCost, quantity: selectedStock.quantity } : undefined}

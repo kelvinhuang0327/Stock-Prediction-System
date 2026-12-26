@@ -211,5 +211,7 @@ export interface BackupPayload {
   data: {
     watchlist: WatchlistBackupItem[];
     alerts: AlertBackupItem[];
+    /** Missing in backups made before the trade ledger. Validated on restore. */
+    trades?: unknown[];
   };
 }

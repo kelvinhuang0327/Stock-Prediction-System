@@ -2,9 +2,14 @@ jest.mock('next/server', () => ({
   NextResponse: { json: (body: unknown, init?: { status?: number }) => ({ status: init?.status ?? 200, json: async () => body }) },
 }));
 
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
+// Trade ledger behaviour is covered with a real database in TradeLedgerService.test.ts;
+// here no stock has trades.
+jest.mock('@/lib/prisma', () => {
+  const prisma = {
+    $transaction: (run: (tx: unknown) => unknown) => run(prisma),
+    stockTrade: { count: async () => 0, findMany: async () => [] },
     watchlist: {
+      count: async () => 0,
       findMany: jest.fn(),
       upsert: jest.fn(),
       findUnique: jest.fn(),
@@ -12,8 +17,9 @@ jest.mock('@/lib/prisma', () => ({
     },
     stock: { findUnique: jest.fn() },
     stockQuote: { findFirst: jest.fn() },
-  },
-}));
+  };
+  return { prisma };
+});
 
 jest.mock('@/lib/cache', () => ({
   apiCache: { get: jest.fn().mockReturnValue(null), set: jest.fn(), invalidate: jest.fn() },

@@ -213,7 +213,7 @@ function WatchlistRow({ row, onEditHoldings, onSetAlert, onRemove }: {
                     <button
                         onClick={onEditHoldings}
                         className={`p-2 rounded-full transition-colors ${row.hasHoldings ? 'text-primary hover:bg-primary/10' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
-                        title="編輯庫存"
+                        title="交易記錄"
                     >
                         <Briefcase className="w-4 h-4" />
                     </button>

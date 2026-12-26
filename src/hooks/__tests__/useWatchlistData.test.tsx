@@ -253,6 +253,36 @@ describe('useWatchlistData', () => {
     expect(result.current.watchlist.some(item => item.symbol === '2317')).toBe(false);
   });
 
+  it('exposes trade totals, counts zero-cost shares as held, and reloads after a trade', async () => {
+    const totals = { tradeCount: 3, realizedProfit: 7160.5, cashDividends: 2990 };
+    const server = installMockServer([
+      makeDbItem('2330', { entryPrice: 0, quantity: 2, ledger: { tradeCount: 1, realizedProfit: 0, cashDividends: 0 } }),
+      makeDbItem('2454', { entryPrice: 0, quantity: 2 }),
+    ]);
+    const respond = server.fetch.getMockImplementation()!;
+    let error: string | null = null;
+    server.fetch.mockImplementation(async (input, init) => {
+      const response = await respond(input, init);
+      if (String(input) !== '/api/watchlist' || init?.method) return response;
+      return jsonResponse({ ...await response.json(), ledger: { ...totals, error } });
+    });
+
+    const { result } = renderHook(() => useWatchlistData());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+    expect(result.current.portfolioSummary.trades).toMatchObject(totals);
+    expect(result.current.ledgerError).toBeNull();
+    expect(result.current.rows.map(row => [row.symbol, row.hasHoldings, row.tradeCount])).toEqual([
+      ['2330', true, 1],
+      ['2454', false, undefined],
+    ]);
+
+    server.items[0] = makeDbItem('2330', { entryPrice: 105.149, quantity: 1500 });
+    error = '交易記錄讀取失敗';
+    await act(async () => result.current.refreshHoldings());
+    expect(result.current.rows[0]).toMatchObject({ avgCost: 105.149, quantity: 1500 });
+    expect(result.current.ledgerError).toBe('交易記錄讀取失敗');
+  });
+
   it('migrates saved local holdings to DB and reports skipped records', async () => {
     const localItems = [
       { ...makeStock('2330'), avgCost: 100, quantity: 2 },

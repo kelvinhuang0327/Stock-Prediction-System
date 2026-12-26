@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { apiCache } from '@/lib/cache';
+import { LedgerError } from '@/lib/portfolio/tradeLedger';
+import { restoreTrades } from '@/lib/services/TradeLedgerService';
 import type { BackupPayload } from '@/types/api-payloads';
 
 export async function POST(request: NextRequest) {
@@ -11,7 +14,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Transactional Restore
-        await prisma.$transaction(async (tx) => {
+        const trades = await prisma.$transaction(async (tx) => {
             // 1. Clear existing
             await tx.watchlist.deleteMany();
             await tx.priceAlert.deleteMany();
@@ -48,10 +51,19 @@ export async function POST(request: NextRequest) {
                     })),
                 });
             }
+
+            // 4. Restore trades; watchlist holdings follow from them
+            return restoreTrades(tx, backup.data.trades);
         });
 
-        return NextResponse.json({ success: true, message: 'Restore Successful' });
+        apiCache.invalidate('watchlist:');
+        const notes = [
+            trades.kept > 0 && `這份備份沒有交易記錄，保留了目前的 ${trades.kept} 筆交易`,
+            trades.skipped > 0 && `${trades.skipped} 筆交易的股票不在資料庫，沒有還原`,
+        ].filter(Boolean);
+        return NextResponse.json({ success: true, message: ['Restore Successful', ...notes].join('。'), trades });
     } catch (error) {
+        if (error instanceof LedgerError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error('Restore Failed:', error);
         return NextResponse.json({ error: 'Restore Failed' }, { status: 500 });
     }

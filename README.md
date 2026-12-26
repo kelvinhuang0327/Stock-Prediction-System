@@ -127,6 +127,25 @@
 - test endpoint：`POST /api/system/test-notify`
 - channel status dashboard：`/settings/notifications`
 
+### 8. 自選股交易記錄
+
+`/watchlist` 每檔股票可記買進、賣出、現金股利、股票股利和期初持股（`StockTrade` 資料表）。`Watchlist.entryPrice` 和 `quantity` 由交易算出，有交易後不能直接改。只做記帳，不下單，不給買賣建議。
+
+| 項目 | 算法（移動平均） |
+|------|------|
+| 成本 | 期初持股＝股數 × 均價；買進＝股數 × 單價＋手續費 |
+| 平均成本 | 總成本 ÷ 股數；股票股利只加股數，不加成本 |
+| 已實現損益 | 賣出股數 ×（單價 − 當時平均成本）− 手續費 − 交易稅 |
+| 未實現損益 | 股數 × 現價 − 總成本，不預扣賣出費用 |
+| 累計現金股利 | 金額 − 手續費 − 稅；另外列，不併入已實現損益 |
+
+- 依日期重算，同一天照輸入順序。任何一天賣出超過持股時，該次新增、修改或刪除會被拒絕
+- 金額用整數運算，顯示時才四捨五入到 0.01 元
+- 費用預設值可改：手續費 0.1425%（整股最低 20 元、零股最低 1 元，未含券商折扣）；賣出稅一般股票 0.3%，ETF／ETN／TDR 0.1%，債券 ETF 到 2026-12-31 為 0；元以下捨去
+- 從自選股移除股票會保留交易，已實現損益和股利仍計入頁首合計，重新加入後持股恢復
+- API：`GET`／`POST /api/watchlist/trades`、`PUT`／`DELETE /api/watchlist/trades/:id`、`GET /api/watchlist/trades/export`（CSV）
+- 設定頁的 JSON 備份包含交易。還原沒有交易的舊備份時，保留資料庫目前的交易
+
 ---
 
 ## 資料底座
@@ -206,7 +225,19 @@ OPENAI_API_KEY="your_key_here"        # 選填：AI 情緒分析
 
 LINE Notify 已於 2025-03-31 停止服務，舊的 `LINE_NOTIFY_TOKEN`、`NOTIFY_LINE_TOKEN` 不再使用。LINE 改用 [Messaging API](https://developers.line.biz/en/docs/messaging-api/)：建立 LINE 官方帳號與 Messaging API channel，用自己的 LINE 把該官方帳號加為好友，再填上面兩個變數。
 
-既有資料庫更新程式後要套用新的 migration（到價提醒多了四個欄位），否則提醒讀取會失敗：以 `prisma db push` 建立的資料庫再跑一次 `npx prisma db push`，以 migration 建立的跑 `npx prisma migrate deploy`。
+### 升級既有資料庫
+
+更新程式後，資料庫也要升級，否則到價提醒（多了四個欄位）和交易記錄（多了 `StockTrade` 資料表）讀不到資料。
+
+1. 停止正在執行的程式。
+2. 備份資料庫檔（路徑以 `.env` 的 `DATABASE_URL` 為準）：`cp dev.db dev.db.bak-$(date +%Y%m%d)`。同一資料夾有 `dev.db-wal` 時也一起複製。
+3. 執行 `npm ci`，再依資料庫的建立方式升級：
+   - 用 `prisma db push` 建立的：`npx prisma db push`
+   - 用 migration 建立的：`npx prisma migrate deploy`
+   - 如果指令提示會刪除資料（data loss），停下來，不要加 `--accept-data-loss`。
+4. 啟動程式並開啟 `/watchlist`。原有的均價和股數會自動轉成一筆「期初持股」，日期是該檔最後修改日；股數、均價和未實現損益不變，重複開啟不會再轉。均價或股數只填一項的不轉換，原值保留到新增第一筆交易為止。
+
+要回到舊版，停止程式後用備份檔蓋回即可；升級後新增的交易不在備份裡，先匯出 CSV。
 
 不在 Vercel 上執行時，用自己的排程在每個交易日收盤後呼叫：
 

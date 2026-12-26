@@ -27,6 +27,14 @@ export interface DbWatchlistItem {
     updatedAt: string;
     hasQuoteData: boolean;
     lastQuoteDate: string | null;
+    /** null when the stock has no trades; entryPrice and quantity follow from the trades otherwise. */
+    ledger?: TradeTotals | null;
+}
+
+export interface TradeTotals {
+    tradeCount: number;
+    realizedProfit: number;
+    cashDividends: number;
 }
 
 /** Strategy analysis result from /api/strategy/analyze */
@@ -75,6 +83,8 @@ export interface DbWatchlistResponse {
     data: DbWatchlistItem[];
     last_updated: string | null;
     coverage: { total: number; withQuotes: number };
+    /** Totals over every trade, including stocks no longer on the watchlist. */
+    ledger?: TradeTotals & { error: string | null };
 }
 
 /** Migration result from bulk POST /api/watchlist */
@@ -112,6 +122,7 @@ export interface WatchlistRowViewModel {
     profitLoss: number;
     profitLossPercent: number;
     hasHoldings: boolean;
+    tradeCount?: number;
 }
 
 /** Portfolio summary totals */
@@ -122,6 +133,8 @@ export interface PortfolioSummary {
     totalPLPercent: number;
     stockCount: number;
     attackCount: number; // score >= 90
+    /** DB mode only. */
+    trades?: TradeTotals;
 }
 
 export interface SortConfig {

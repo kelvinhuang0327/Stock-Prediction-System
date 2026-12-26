@@ -5,6 +5,21 @@ import { apiCache } from '@/lib/cache';
 import { getErrorMessage } from '@/lib/error-utils';
 import type { Prisma } from '@prisma/client';
 import { buildFundamentalResearchContextForSymbol } from '@/lib/fundamentals/FundamentalResearchService';
+import { LedgerError } from '@/lib/portfolio/tradeLedger';
+import { loadPortfolioLedger, writeWatchlistRow } from '@/lib/services/TradeLedgerService';
+
+const HAS_TRADES = '這檔股票已有交易記錄，持股由交易計算，請改用交易清單修改';
+
+/** Holdings may be null or omitted; anything else must be a usable number. */
+function invalidHoldings({ entryPrice, quantity }: { entryPrice?: unknown; quantity?: unknown }): string | null {
+    if (entryPrice != null && !(typeof entryPrice === 'number' && Number.isFinite(entryPrice) && entryPrice >= 0)) {
+        return '均價必須是 0 以上的數字';
+    }
+    if (quantity != null && !(typeof quantity === 'number' && Number.isInteger(quantity) && quantity >= 0)) {
+        return '股數必須是 0 以上的整數';
+    }
+    return null;
+}
 
 /**
  * GET /api/watchlist
@@ -16,6 +31,7 @@ export async function GET() {
     if (cached) return NextResponse.json(cached);
 
     try {
+        const ledger = await loadPortfolioLedger();
         const watchlist = await prisma.watchlist.findMany({
             include: {
                 stock: {
@@ -71,6 +87,7 @@ export async function GET() {
                 updatedAt: item.updatedAt,
                 hasQuoteData,
                 lastQuoteDate: latestQuote?.date || null,
+                ledger: ledger.byStock.get(item.stockId) ?? null,
             };
         });
 
@@ -113,6 +130,7 @@ export async function GET() {
                 total: withFundamentalOverlay.length,
                 withQuotes: withFundamentalOverlay.filter(f => f.hasQuoteData).length,
             },
+            ledger: { ...ledger.totals, error: ledger.error },
         };
 
         apiCache.set(cacheKey, response, 120);
@@ -146,19 +164,28 @@ export async function POST(request: Request) {
                         results.errors.push(`${item.stockId}: 股票不存在於資料庫`);
                         continue;
                     }
-                    await prisma.watchlist.upsert({
-                        where: { stockId: item.stockId },
-                        update: {
-                            entryPrice: item.entryPrice ?? undefined,
-                            quantity: item.quantity ?? undefined,
-                            note: item.note ?? undefined,
-                        },
-                        create: {
-                            stockId: item.stockId,
-                            entryPrice: item.entryPrice ?? null,
-                            quantity: item.quantity ?? null,
-                            note: item.note ?? null,
-                        },
+                    const invalid = invalidHoldings(item);
+                    if (invalid) {
+                        results.skipped++;
+                        results.errors.push(`${item.stockId}: ${invalid}`);
+                        continue;
+                    }
+                    await writeWatchlistRow(item.stockId, (tx, hasTrades) => {
+                        if (hasTrades && (item.entryPrice || item.quantity)) results.errors.push(`${item.stockId}: ${HAS_TRADES}`);
+                        return tx.watchlist.upsert({
+                            where: { stockId: item.stockId },
+                            update: {
+                                entryPrice: item.entryPrice ?? undefined,
+                                quantity: item.quantity ?? undefined,
+                                note: item.note ?? undefined,
+                            },
+                            create: {
+                                stockId: item.stockId,
+                                entryPrice: item.entryPrice ?? null,
+                                quantity: item.quantity ?? null,
+                                note: item.note ?? null,
+                            },
+                        });
                     });
                     results.migrated++;
                 } catch (e: unknown) {
@@ -175,8 +202,11 @@ export async function POST(request: Request) {
         if (!stockId) {
             return NextResponse.json({ error: 'Stock ID is required' }, { status: 400 });
         }
+        const invalid = invalidHoldings({ entryPrice, quantity });
+        if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
-        const item = await prisma.watchlist.upsert({
+        // Trades kept from an earlier stay on the watchlist win over the numbers sent here.
+        const item = await writeWatchlistRow(stockId, tx => tx.watchlist.upsert({
             where: { stockId },
             update: {
                 entryPrice: entryPrice ?? undefined,
@@ -189,7 +219,7 @@ export async function POST(request: Request) {
                 quantity: quantity ?? null,
                 note: note ?? null,
             }
-        });
+        }));
 
         apiCache.invalidate('watchlist:');
         return NextResponse.json(item);
@@ -201,7 +231,7 @@ export async function POST(request: Request) {
 
 /**
  * PATCH /api/watchlist
- * Update holdings for a watchlist item.
+ * Update a watchlist item. entryPrice and quantity are refused (409) once the stock has trades.
  * Body: { stockId, entryPrice?, quantity?, note?, tags? }
  */
 export async function PATCH(request: Request) {
@@ -212,6 +242,8 @@ export async function PATCH(request: Request) {
         if (!stockId) {
             return NextResponse.json({ error: 'Stock ID is required' }, { status: 400 });
         }
+        const invalid = invalidHoldings({ entryPrice, quantity });
+        if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
         const existing = await prisma.watchlist.findUnique({ where: { stockId } });
         if (!existing) {
@@ -224,14 +256,18 @@ export async function PATCH(request: Request) {
         if (note !== undefined) updateData.note = note;
         if (tags !== undefined) updateData.tags = tags;
 
-        const updated = await prisma.watchlist.update({
-            where: { stockId },
-            data: updateData,
-        });
+        const update = { where: { stockId }, data: updateData };
+        const updated = entryPrice === undefined && quantity === undefined
+            ? await prisma.watchlist.update(update)
+            : await writeWatchlistRow(stockId, async (tx, hasTrades) => {
+                if (hasTrades) throw new LedgerError(HAS_TRADES);
+                return tx.watchlist.update(update);
+            });
 
         apiCache.invalidate('watchlist:');
         return NextResponse.json(updated);
     } catch (error) {
+        if (error instanceof LedgerError) return NextResponse.json({ error: error.message }, { status: 409 });
         console.error('Watchlist PATCH error:', error);
         return NextResponse.json({ error: 'Failed to update watchlist item' }, { status: 500 });
     }
