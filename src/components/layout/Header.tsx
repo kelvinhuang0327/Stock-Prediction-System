@@ -96,6 +96,12 @@ export function Header() {
                             每日報告
                         </Link>
                         <Link
+                            href="/report/weekly"
+                            className="transition-colors hover:text-foreground/80 text-foreground/60"
+                        >
+                            每週回顧
+                        </Link>
+                        <Link
                             href="/analysis"
                             className="transition-colors hover:text-foreground/80 text-foreground/60"
                         >

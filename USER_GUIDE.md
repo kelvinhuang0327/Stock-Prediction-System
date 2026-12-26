@@ -34,6 +34,14 @@ On `/watchlist`, press the briefcase icon (交易記錄) on a stock to list, add
 -   **Removing a stock** from the watchlist keeps its trades. Its realized profit and dividends stay in the page totals, and adding the stock again restores the position.
 -   **Export**: 匯出交易 CSV downloads every trade; 匯出 CSV inside the dialog downloads one stock.
 
+## 📅 Weekly Review
+
+Open 每週回顧 (`/report/weekly`) from the navigation bar or the watchlist page. The first line says how much you made or lost this week and whether you beat the market. Use the arrows or 跳到日期 to choose another week, and 匯出 Markdown to save it.
+
+-   **Return** is time-weighted, so adding or withdrawing money does not change it. After a large buy or sell, the amount and the return can point in different directions; the page says so when they do.
+-   **資料不足** means a closing price is missing for more than 2 trading days. The page names the stock.
+-   **下週注意** lists your active price alerts and holdings whose fundamental risk is elevated or high. It is not a forecast.
+
 ---
 
 ## ⚙️ Configuration & Tuning
