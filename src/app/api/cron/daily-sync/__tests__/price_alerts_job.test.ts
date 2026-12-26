@@ -109,6 +109,31 @@ describe('daily-sync price alert job', () => {
   });
 
   it.each([
+    ['2027-11-30T07:00:00Z', null],
+    ['2027-11-30T16:00:00Z', '2028 年'], // already December 1 in Taipei
+    ['2028-01-03T07:00:00Z', '2028 年'],
+    ['2028-12-01T07:00:00Z', '2028、2029 年'],
+  ])('%s: a year without TWSE closures leaves one warning (%s) and the sync still succeeds', async (now, years) => {
+    jest.useFakeTimers({ now: new Date(now), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const response = await GET(request({ 'x-task-id': 'manual' }));
+    const body = await response.json() as Body;
+
+    const logs = mockLogCreate.mock.calls.map(c => c[0].data).filter(d => d.endpoint === 'trading_calendar');
+    expect(warn).toHaveBeenCalledTimes(years ? 1 : 0);
+    expect(logs).toHaveLength(years ? 1 : 0);
+    if (years) {
+      expect(warn.mock.calls[0][0]).toContain(`${years}的證交所休市日還沒收錄`);
+      expect(logs[0].status).toBe('success');
+      expect(JSON.parse(logs[0].metadata).warning).toContain(`${years}的證交所休市日還沒收錄`);
+    }
+    expect(response.status).toBe(200);
+    expect(body.summary.failed).toBe(0);
+    expect(mockCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
     ['Vercel Cron request', VERCEL_CRON, 200, 1],
     ['request without any task identity', {}, 403, 0],
   ])('%s: responds %s', async (_name, headers, status, checks) => {
