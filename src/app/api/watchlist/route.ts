@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/lib/error-utils';
 import type { Prisma } from '@prisma/client';
 import { buildFundamentalResearchContextForSymbol } from '@/lib/fundamentals/FundamentalResearchService';
 import { LedgerError } from '@/lib/portfolio/tradeLedger';
+import { loadSignalContexts } from '@/lib/services/SignalContextService';
 import { loadPortfolioLedger, writeWatchlistRow } from '@/lib/services/TradeLedgerService';
 
 const HAS_TRADES = '這檔股票已有交易記錄，持股由交易計算，請改用交易清單修改';
@@ -47,6 +48,7 @@ export async function GET() {
             },
             orderBy: { addedAt: 'desc' }
         });
+        const signalContexts = await loadSignalContexts(watchlist.map(item => item.stockId));
 
         const formatted = watchlist.map(item => {
             const quotes = item.stock.quotes || [];
@@ -88,6 +90,7 @@ export async function GET() {
                 hasQuoteData,
                 lastQuoteDate: latestQuote?.date || null,
                 ledger: ledger.byStock.get(item.stockId) ?? null,
+                signalContext: signalContexts?.get(item.stockId) ?? null,
             };
         });
 

@@ -17,6 +17,7 @@ jest.mock('@/lib/prisma', () => {
     },
     stock: { findUnique: jest.fn() },
     stockQuote: { findFirst: jest.fn() },
+    dailyWatchlistSnapshot: { findMany: jest.fn() },
   };
   return { prisma };
 });
@@ -38,6 +39,7 @@ const mockedPrisma = prisma as unknown as {
   watchlist: { findMany: jest.Mock; upsert: jest.Mock; findUnique: jest.Mock; update: jest.Mock };
   stock: { findUnique: jest.Mock };
   stockQuote: { findFirst: jest.Mock };
+  dailyWatchlistSnapshot: { findMany: jest.Mock };
 };
 const mockedCache = apiCache as unknown as { get: jest.Mock; set: jest.Mock; invalidate: jest.Mock };
 const mockedFundamentals = buildFundamentalResearchContextForSymbol as jest.MockedFunction<typeof buildFundamentalResearchContextForSymbol>;
@@ -56,6 +58,7 @@ describe('/api/watchlist routes', () => {
     mockedPrisma.watchlist.update.mockResolvedValue({ stockId: '2330', note: 'updated' });
     mockedPrisma.stock.findUnique.mockResolvedValue({ id: '2330' });
     mockedPrisma.stockQuote.findFirst.mockResolvedValue(null);
+    mockedPrisma.dailyWatchlistSnapshot.findMany.mockResolvedValue([]);
     mockedFundamentals.mockResolvedValue({ overlay: { riskLevel: 'low', summary: 'covered' } } as never);
   });
 
@@ -113,6 +116,41 @@ describe('/api/watchlist routes', () => {
       fundamentalOverlay: { riskLevel: 'unknown', limitations: ['基本面 overlay 建立失敗，已降級。'] },
     });
     expect(mockedCache.set).toHaveBeenCalledWith('watchlist:list', body, 120);
+  });
+
+  describe('signal context', () => {
+    const item = (stockId: string) => ({ id: 1, stockId, stock: { name: stockId, industry: null, quotes: [] }, entryPrice: null, quantity: null });
+    const snapshot = (symbol: string, snapshotDate: string, recommendationBucket: string) =>
+      ({ symbol, snapshotDate, recommendationBucket, alphaScore: 60, riskLevel: 'low' });
+
+    beforeEach(() => {
+      // 2026-03-20 00:30 in Taipei, still 03-19 in UTC.
+      jest.useFakeTimers({ now: new Date('2026-03-19T16:30:00Z') });
+      mockedPrisma.watchlist.findMany.mockResolvedValue([item('2330'), item('2317')]);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('gives each stock its own snapshots of the last 90 days, by Taiwan date', async () => {
+      mockedPrisma.dailyWatchlistSnapshot.findMany.mockResolvedValue([
+        snapshot('2330', '2026-03-18', 'Neutral'), snapshot('2330', '2026-03-19', 'Watch'), snapshot('2330', '2026-03-20', 'Watch'),
+      ]);
+      const { data } = await (await GET()).json();
+      expect(mockedPrisma.dailyWatchlistSnapshot.findMany.mock.calls[0][0].where)
+        .toEqual({ symbol: { in: ['2330', '2317'] }, snapshotDate: { gte: '2025-12-20', lte: '2026-03-20' } });
+      expect(data[0].signalContext).toMatchObject({ asOf: '2026-03-20', signal: { direction: '偏多', days: 2, since: '2026-03-19' } });
+      expect(data[1].signalContext).toMatchObject({ asOf: null, signal: null });
+    });
+
+    it('still returns the watchlist when the snapshots cannot be read', async () => {
+      mockedPrisma.dailyWatchlistSnapshot.findMany.mockRejectedValue(new Error('no such table'));
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const response = await GET();
+      expect(response.status).toBe(200);
+      const { data } = await response.json();
+      expect(data).toHaveLength(2);
+      expect(data[0].signalContext).toBeNull();
+      expect(errorSpy).toHaveBeenCalledWith('Signal context error:', expect.any(Error));
+    });
   });
 
   it('returns an empty cached response when the database has no watchlist rows', async () => {

@@ -135,6 +135,8 @@ function buildRowFromDb(
         profitLossPercent,
         hasHoldings,
         tradeCount: dbItem.ledger?.tradeCount,
+        signalContext: dbItem.signalContext,
+        lastQuoteDate: dbItem.lastQuoteDate,
     };
 }
 

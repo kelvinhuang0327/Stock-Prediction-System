@@ -142,10 +142,10 @@ export function weekOf(date: string): { start: string; end: string } {
     return { start, end: addDays(start, 6) };
 }
 
-const isTradingDay = (date: string) => isTaiwanTradingDay(new Date(`${date}T12:00:00+08:00`));
+export const isTradingDay = (date: string) => isTaiwanTradingDay(new Date(`${date}T12:00:00+08:00`));
 
 /** Trading days after `from`, up to and including `to`. */
-function tradingDaysBetween(from: string, to: string): string[] {
+export function tradingDaysBetween(from: string, to: string): string[] {
     const days: string[] = [];
     for (let day = addDays(from, 1); day <= to; day = addDays(day, 1)) if (isTradingDay(day)) days.push(day);
     return days;

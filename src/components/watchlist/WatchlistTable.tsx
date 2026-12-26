@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Trash2, Bell, Briefcase } from 'lucide-react';
+import { Trash2, Bell, Briefcase, ChevronDown } from 'lucide-react';
+import { DecisionContextCard } from '@/components/watchlist/DecisionContextCard';
 import { WatchlistRowViewModel, SortConfig, ScreeningResult } from '@/types/watchlist';
 
 interface Props {
@@ -40,7 +41,8 @@ export function WatchlistTable({
                 </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* A size container, so an open card can be as wide as the visible part of the table. */}
+            <div className="overflow-x-auto [container-type:inline-size]">
                 <table className="w-full text-sm">
                     <thead className="bg-muted/10">
                         <tr>
@@ -86,6 +88,9 @@ export function WatchlistTable({
     );
 }
 
+/** All columns, including the ones hidden on small screens. */
+const COLUMN_COUNT = 18;
+
 // ─── Row ────────────────────────────────────────────────────────
 
 function WatchlistRow({ row, onEditHoldings, onSetAlert, onRemove }: {
@@ -98,11 +103,25 @@ function WatchlistRow({ row, onEditHoldings, onSetAlert, onRemove }: {
     const colorClass = isPositive ? 'text-red-600' : 'text-green-600';
     const plColorClass = row.profitLoss >= 0 ? 'text-red-600' : 'text-green-600';
     const analysis = row.analysis;
+    const [isOpen, setIsOpen] = useState(false);
+    const contextId = `decision-context-${row.symbol}`;
 
     return (
+        <>
         <tr className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
             <td className="p-4 font-medium font-mono">
               <Link href={`/stocks/${row.symbol}`} className="text-primary hover:underline">{row.symbol}</Link>
+              <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={contextId}
+                  aria-label={`${row.name} 決策情境`}
+                  onClick={() => setIsOpen(open => !open)}
+                  className="mt-1 flex items-center gap-0.5 whitespace-nowrap rounded py-1 font-sans text-xs text-muted-foreground hover:text-foreground"
+              >
+                  決策情境
+                  <ChevronDown aria-hidden className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
             </td>
             <td className="p-4 font-medium">{row.name}</td>
             <td className={`p-4 text-right font-bold font-mono ${colorClass}`}>{row.price}</td>
@@ -234,6 +253,16 @@ function WatchlistRow({ row, onEditHoldings, onSetAlert, onRemove }: {
                 </div>
             </td>
         </tr>
+        {isOpen && (
+            <tr id={contextId} className="border-b border-border last:border-0 bg-muted/20">
+                <td colSpan={COLUMN_COUNT} className="p-0">
+                    <div className="sticky left-0 w-[100cqw]">
+                        <DecisionContextCard row={row} bucketLabel={BUCKET_LABEL} />
+                    </div>
+                </td>
+            </tr>
+        )}
+        </>
     );
 }
 
