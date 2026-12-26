@@ -28,6 +28,7 @@ On `/watchlist`, press the briefcase icon (交易記錄) on a stock to list, add
 -   **Average cost** is a moving average. Buy fees are part of the cost, a sell leaves the average unchanged, and a stock dividend adds shares at no cost.
 -   **Realized profit** = shares sold x (price - average cost at that time) - fee - tax. **Unrealized profit** = shares x latest price - remaining cost, before any selling fees.
 -   **Fee and tax** are filled in at the full statutory rate. Overwrite them with the numbers on your broker's statement, for example when you get a commission discount or the day-trade tax rate.
+-   **Bond ETF tax** is filled in as 0 by trade date: passive bond ETFs (code ends in B) until 2036-12-31, active bond ETFs (code ends in D) from 2027-01-01 to 2036-12-31. Trades you already saved keep their tax.
 -   **Order**: trades are replayed by date, and in the order you entered them within one day. Back-dated trades recalculate everything after them. A change that would sell more shares than you held on that day is refused.
 -   **Example**: buy 1,000 @ 100 (fee 142), buy 1,000 @ 110 (fee 156), sell 500 @ 120 (fee 85, tax 180). Average cost = 210,298 / 2,000 = 105.149. Realized profit = 60,000 - 85 - 180 - 52,574.5 = 7,160.5.
 -   **Existing holdings**: the average cost and shares you typed in earlier become one 期初持股 trade, dated on the last edit, with the same numbers. To replace it with your real trades, add the buys first, then delete the opening trade.
