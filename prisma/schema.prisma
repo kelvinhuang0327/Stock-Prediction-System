@@ -24,13 +24,14 @@ model Stock {
   monthlyRevenues    MonthlyRevenue[]
   financialReports   FinancialReport[]
   watchlistItems     Watchlist[]
+  trades             StockTrade[]
 }
 
 model Watchlist {
   id         Int      @id @default(autoincrement())
   stockId    String
-  entryPrice Float?   // avgCost — average cost per share
-  quantity   Int?     // number of shares held
+  entryPrice Float?   // average cost per share; derived from StockTrade once the stock has trades
+  quantity   Int?     // number of shares held; derived from StockTrade once the stock has trades
   addedAt    DateTime @default(now())
   updatedAt  DateTime @updatedAt
   note       String?
@@ -39,6 +40,27 @@ model Watchlist {
   stock Stock @relation(fields: [stockId], references: [id])
 
   @@unique([stockId])
+}
+
+// Trade ledger. TradeLedgerService replays these rows to fill Watchlist.entryPrice/quantity.
+// Rows stay when the stock leaves the watchlist.
+model StockTrade {
+  id        Int      @id @default(autoincrement())
+  stockId   String
+  type      String // OPENING, BUY, SELL, CASH_DIVIDEND, STOCK_DIVIDEND
+  tradeDate String // YYYY-MM-DD, same-day trades are applied in id order
+  shares    Int      @default(0) // 0 for CASH_DIVIDEND
+  price     Float? // unit price, for OPENING, BUY and SELL
+  amount    Float? // total received, for CASH_DIVIDEND
+  fee       Float    @default(0)
+  tax       Float    @default(0)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stock Stock @relation(fields: [stockId], references: [id])
+
+  @@index([stockId, tradeDate])
 }
 
 model StockQuote {

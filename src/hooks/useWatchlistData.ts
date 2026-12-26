@@ -54,12 +54,12 @@ function markMigrationDone() {
 
 // ─── DB API helpers ─────────────────────────────────────────────
 
-async function fetchDbWatchlist(): Promise<{ items: DbWatchlistItem[]; lastUpdated: string | null }> {
+async function fetchDbWatchlist(): Promise<{ items: DbWatchlistItem[]; lastUpdated: string | null; ledger?: DbWatchlistResponse['ledger'] }> {
     try {
         const res = await fetch('/api/watchlist');
         if (!res.ok) throw new Error(`${res.status}`);
         const data: DbWatchlistResponse = await res.json();
-        return { items: data.data || [], lastUpdated: data.last_updated };
+        return { items: data.data || [], lastUpdated: data.last_updated, ledger: data.ledger };
     } catch {
         return { items: [], lastUpdated: null };
     }
@@ -108,7 +108,8 @@ function buildRowFromDb(
 ): WatchlistRowViewModel {
     const avgCost = dbItem.entryPrice ?? undefined;
     const quantity = dbItem.quantity ?? undefined;
-    const hasHoldings = !!(avgCost && quantity);
+    // Shares received only as stock dividends cost 0 and are still a holding.
+    const hasHoldings = !!(quantity && (avgCost || (avgCost === 0 && dbItem.ledger)));
     const price = analysis?.closePrice || dbItem.currentPrice;
     const marketValue = hasHoldings ? price * quantity! : 0;
     const costBasis = hasHoldings ? avgCost! * quantity! : 0;
@@ -133,6 +134,7 @@ function buildRowFromDb(
         profitLoss,
         profitLossPercent,
         hasHoldings,
+        tradeCount: dbItem.ledger?.tradeCount,
     };
 }
 
@@ -219,6 +221,7 @@ export function useWatchlistData() {
     const [localItems, setLocalItems] = useState<PortfolioItem[]>([]);
     const [useDbSource, setUseDbSource] = useState(false);
     const [dbLastUpdated, setDbLastUpdated] = useState<string | null>(null);
+    const [ledger, setLedger] = useState<DbWatchlistResponse['ledger']>();
 
     // Migration
     const [migrationStatus, setMigrationStatus] = useState<MigrationStatus>('idle');
@@ -239,9 +242,10 @@ export function useWatchlistData() {
 
         async function init() {
             // 1. Try DB
-            const { items: dbData, lastUpdated } = await fetchDbWatchlist();
+            const { items: dbData, lastUpdated, ledger: dbLedger } = await fetchDbWatchlist();
 
             if (cancelled) return;
+            setLedger(dbLedger);
 
             if (dbData.length > 0) {
                 // DB has data — use as primary source
@@ -279,7 +283,8 @@ export function useWatchlistData() {
                     if (result.success && result.migrated > 0) {
                         markMigrationDone();
                         // Re-fetch from DB to get enriched data
-                        const { items: freshDb, lastUpdated: freshLu } = await fetchDbWatchlist();
+                        const { items: freshDb, lastUpdated: freshLu, ledger: freshLedger } = await fetchDbWatchlist();
+                        setLedger(freshLedger);
                         if (freshDb.length > 0) {
                             setDbItems(freshDb);
                             setDbLastUpdated(freshLu);
@@ -320,7 +325,8 @@ export function useWatchlistData() {
                         quantity: s.quantity,
                     }));
                     await bulkMigrateToDb(seedItems);
-                    const { items: freshDb, lastUpdated: freshLu } = await fetchDbWatchlist();
+                    const { items: freshDb, lastUpdated: freshLu, ledger: freshLedger } = await fetchDbWatchlist();
+                    setLedger(freshLedger);
                     if (freshDb.length > 0) {
                         setDbItems(freshDb);
                         setDbLastUpdated(freshLu);
@@ -344,8 +350,9 @@ export function useWatchlistData() {
 
     // ── Refresh DB data ──
     const refreshDb = useCallback(async () => {
-        const { items, lastUpdated } = await fetchDbWatchlist();
+        const { items, lastUpdated, ledger: freshLedger } = await fetchDbWatchlist();
         if (items.length > 0) {
+            setLedger(freshLedger);
             setDbItems(items);
             setDbLastUpdated(lastUpdated);
             setUseDbSource(true);
@@ -563,8 +570,9 @@ export function useWatchlistData() {
             totalPLPercent: totalCost > 0 ? (totalPL / totalCost) * 100 : 0,
             stockCount: rawRows.length,
             attackCount: Object.values(analysisMap).filter(d => (d.calculatedScore || 0) >= 90).length,
+            trades: useDbSource ? ledger : undefined,
         };
-    }, [rawRows, analysisMap]);
+    }, [rawRows, analysisMap, useDbSource, ledger]);
 
     // ── Compat: watchlist as PortfolioItem[] for dialogs ──
     const watchlist: PortfolioItem[] = useMemo(() => {
@@ -602,10 +610,12 @@ export function useWatchlistData() {
         migrationStatus,
         migrationMessage,
         useDbSource,
+        ledgerError: ledger?.error ?? null,
         // Actions
         addStock,
         removeStock,
         updateHoldings,
+        refreshHoldings: refreshDb,
         refreshAnalysis,
     };
 }

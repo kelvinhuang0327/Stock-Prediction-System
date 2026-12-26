@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, Zap, Clock, Database, HardDrive } from 'lucide-react';
+import { Plus, Zap, Clock, Database, HardDrive, Download } from 'lucide-react';
 import { MigrationStatus } from '@/types/watchlist';
 
 interface Props {
@@ -12,9 +12,11 @@ interface Props {
     migrationStatus?: MigrationStatus;
     migrationMessage?: string | null;
     useDbSource?: boolean;
+    canExportTrades?: boolean;
+    ledgerError?: string | null;
 }
 
-export function WatchlistToolbar({ dbLastUpdated, isAnalyzing, onRefresh, onAddStock, migrationStatus, migrationMessage, useDbSource }: Props) {
+export function WatchlistToolbar({ dbLastUpdated, isAnalyzing, onRefresh, onAddStock, migrationStatus, migrationMessage, useDbSource, canExportTrades, ledgerError }: Props) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -34,7 +36,16 @@ export function WatchlistToolbar({ dbLastUpdated, isAnalyzing, onRefresh, onAddS
                         </span>
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {canExportTrades && (
+                        <a
+                            href="/api/watchlist/trades/export"
+                            download
+                            className="flex items-center gap-2 border px-4 py-2 rounded-md hover:bg-accent transition-colors"
+                        >
+                            <Download className="w-4 h-4" /> 匯出交易 CSV
+                        </a>
+                    )}
                     <button
                         onClick={onRefresh}
                         disabled={isAnalyzing}
@@ -51,6 +62,12 @@ export function WatchlistToolbar({ dbLastUpdated, isAnalyzing, onRefresh, onAddS
                     </button>
                 </div>
             </div>
+
+            {ledgerError && (
+                <div role="alert" className="text-xs px-3 py-2 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/20">
+                    {ledgerError}
+                </div>
+            )}
 
             {/* Migration status banner */}
             {migrationMessage && migrationStatus && migrationStatus !== 'db-first' && migrationStatus !== 'idle' && (

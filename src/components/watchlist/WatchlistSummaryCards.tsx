@@ -56,8 +56,8 @@ export function WatchlistSummaryCards({ summary }: Props) {
             </div>
 
             {/* Portfolio Summary */}
-            {summary.totalValue > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {(summary.totalValue > 0 || !!summary.trades?.tradeCount) && (
+                <div className={`grid grid-cols-1 gap-4 ${summary.trades ? 'md:grid-cols-3' : 'md:grid-cols-4'}`}>
                     <SummaryCard label="總庫存市值" value={`$${summary.totalValue.toLocaleString()}`} />
                     <SummaryCard label="總投資成本" value={`$${summary.totalCost.toLocaleString()}`} />
                     <SummaryCard
@@ -70,17 +70,33 @@ export function WatchlistSummaryCards({ summary }: Props) {
                         value={`${summary.totalPLPercent > 0 ? '+' : ''}${summary.totalPLPercent.toFixed(2)}%`}
                         colorClass={summary.totalPLPercent >= 0 ? 'text-red-600' : 'text-green-600'}
                     />
+                    {summary.trades && (
+                        <>
+                            <SummaryCard
+                                label="已實現損益"
+                                value={`${summary.trades.realizedProfit > 0 ? '+' : ''}${summary.trades.realizedProfit.toLocaleString()}`}
+                                colorClass={summary.trades.realizedProfit >= 0 ? 'text-red-600' : 'text-green-600'}
+                                hint="所有賣出合計，含已移出自選股的股票"
+                            />
+                            <SummaryCard
+                                label="累計現金股利"
+                                value={`$${summary.trades.cashDividends.toLocaleString()}`}
+                                hint="已扣手續費和稅，含已移出自選股的股票"
+                            />
+                        </>
+                    )}
                 </div>
             )}
         </>
     );
 }
 
-function SummaryCard({ label, value, colorClass = '' }: { label: string; value: string; colorClass?: string }) {
+function SummaryCard({ label, value, colorClass = '', hint }: { label: string; value: string; colorClass?: string; hint?: string }) {
     return (
         <div className="bg-card p-4 rounded-xl border shadow-sm">
             <div className="text-sm text-muted-foreground mb-1">{label}</div>
             <div className={`text-2xl font-bold font-mono ${colorClass}`}>{value}</div>
+            {hint && <div className="text-[10px] text-muted-foreground mt-1">{hint}</div>}
         </div>
     );
 }
