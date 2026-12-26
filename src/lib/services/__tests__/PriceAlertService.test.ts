@@ -333,6 +333,11 @@ describe('oldestUsableQuoteDate', () => {
     ['Monday after close', '2026-12-21T07:00:00Z', '2026-12-18'],
     ['Sunday', '2026-12-20T04:00:00Z', '2026-12-17'],
     ['Monday 07:00 in Taipei, still Sunday in UTC', '2026-12-20T23:00:00Z', '2026-12-18'],
+    ['New Year holiday', '2027-01-01T07:00:00Z', '2026-12-30'],
+    ['first trading day of 2027', '2027-01-04T07:00:00Z', '2026-12-31'],
+    ['settlement-only day before Lunar New Year', '2027-02-02T07:00:00Z', '2027-01-29'],
+    ['last day of the Lunar New Year break', '2027-02-10T07:00:00Z', '2027-01-29'],
+    ['first trading day after Lunar New Year', '2027-02-11T07:00:00Z', '2027-02-01'],
   ])('%s', (_name, now, expected) => {
     expect(oldestUsableQuoteDate(new Date(now))).toBe(expected);
   });

@@ -21,7 +21,7 @@ import {
   buildMonthlyTradingRebalanceSchedule,
   validateTradingCalendarCoverage,
   InvalidTradingDateKeyError,
-  TAIWAN_STATIC_HOLIDAYS_2024_2026,
+  TAIWAN_STATIC_HOLIDAYS,
   type TaiwanTradingCalendarResult,
 } from '@/lib/backtest/TaiwanTradingCalendar';
 
@@ -392,10 +392,10 @@ describe('T-05D: TaiwanTradingCalendar', () => {
       expect(violations).toEqual([]);
     });
 
-    it('13e. TAIWAN_STATIC_HOLIDAYS_2024_2026 has no forbidden field names in array elements', () => {
+    it('13e. TAIWAN_STATIC_HOLIDAYS has no forbidden field names in array elements', () => {
       // holiday dates are plain strings — no object keys to check
-      expect(Array.isArray(TAIWAN_STATIC_HOLIDAYS_2024_2026)).toBe(true);
-      TAIWAN_STATIC_HOLIDAYS_2024_2026.forEach(d => {
+      expect(Array.isArray(TAIWAN_STATIC_HOLIDAYS)).toBe(true);
+      TAIWAN_STATIC_HOLIDAYS.forEach(d => {
         expect(typeof d).toBe('string');
         expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       });
@@ -449,7 +449,7 @@ describe('T-05D: TaiwanTradingCalendar', () => {
     });
 
     it('14e. static holiday list dates are all valid YYYY-MM-DD', () => {
-      TAIWAN_STATIC_HOLIDAYS_2024_2026.forEach(d => {
+      TAIWAN_STATIC_HOLIDAYS.forEach(d => {
         expect(() => normalizeTradingDateKey(d)).not.toThrow();
         expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       });
@@ -463,11 +463,11 @@ describe('T-05D: TaiwanTradingCalendar', () => {
       expect(cal.calendarBasis).toBe('TAIWAN_TRADING_CALENDAR');
     });
 
-    it('16. static holiday list covers 2024-2026 dates only', () => {
-      TAIWAN_STATIC_HOLIDAYS_2024_2026.forEach(d => {
+    it('16. static holiday list covers 2024-2027 dates only', () => {
+      TAIWAN_STATIC_HOLIDAYS.forEach(d => {
         const year = parseInt(d.slice(0, 4), 10);
         expect(year).toBeGreaterThanOrEqual(2024);
-        expect(year).toBeLessThanOrEqual(2026);
+        expect(year).toBeLessThanOrEqual(2027);
       });
     });
 

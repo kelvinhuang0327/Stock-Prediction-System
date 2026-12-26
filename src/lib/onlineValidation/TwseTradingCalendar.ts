@@ -8,14 +8,17 @@
  * - research mode only — no DB write — no external API — no LLM
  * - no auto trading — no performance claim — no edge claim
  * - calendarVersion is always explicit in output
- * - Holiday list is an APPROXIMATION — see calendarVersion note below
+ * - Holiday list is the official TWSE schedule in market/twseHolidaySchedule.ts
  *
  * Not investment advice. Not a trading system.
  */
 
+import { TWSE_CLOSURES } from '../market/twseHolidaySchedule';
+
 // ─── Constants ────────────────────────────────────────────────────
 
-export const CALENDAR_VERSION = 'twse-static-2024-2026-v1';
+/** v1 was an approximate list; the frozen replay results still use it (see FrozenReplayCalendarV1). */
+export const CALENDAR_VERSION = 'twse-official-2024-2027-v2';
 
 /** ISO YYYY-MM-DD regex */
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -41,60 +44,8 @@ export class InvalidHorizonError extends Error {
 
 // ─── Known TWSE Holidays (static, deterministic) ─────────────────
 
-/**
- * Static approximation of TWSE closure days 2024-2026.
- * Mark approximate with comment — production use requires official TWSE data.
- */
-export const TWSE_STATIC_HOLIDAYS: readonly string[] = [
-    // 2024
-    '2024-01-01', // New Year's Day
-    '2024-02-08', // Spring Festival Eve
-    '2024-02-09', // Spring Festival Day 1
-    '2024-02-10', // Spring Festival Day 2
-    '2024-02-11', // Spring Festival Day 3
-    '2024-02-12', // Spring Festival Day 4
-    '2024-02-13', // Spring Festival Day 5
-    '2024-02-14', // Spring Festival compensatory
-    '2024-02-28', // Peace Memorial Day
-    '2024-04-04', // Children's Day / Tomb Sweeping
-    '2024-04-05', // Tomb Sweeping compensatory
-    '2024-05-01', // Labor Day
-    '2024-06-10', // Dragon Boat Festival
-    '2024-09-17', // Mid-Autumn Festival
-    '2024-10-10', // National Day
-    '2024-12-25', // Note: TWSE may trade — placeholder only
-    // 2025
-    '2025-01-01', // New Year's Day
-    '2025-01-27', // Spring Festival Eve
-    '2025-01-28', // Spring Festival Day 1
-    '2025-01-29', // Spring Festival Day 2
-    '2025-01-30', // Spring Festival Day 3
-    '2025-01-31', // Spring Festival Day 4
-    '2025-02-04', // Spring Festival compensatory
-    '2025-02-28', // Peace Memorial Day
-    '2025-04-03', // Children's Day compensatory
-    '2025-04-04', // Children's Day / Tomb Sweeping
-    '2025-05-01', // Labor Day
-    '2025-05-30', // Dragon Boat Festival eve compensatory
-    '2025-05-31', // Dragon Boat Festival
-    '2025-10-06', // National Day compensatory
-    '2025-10-10', // National Day
-    // 2026
-    '2026-01-01', // New Year's Day
-    '2026-02-17', // Spring Festival Eve — approximate
-    '2026-02-18', // Spring Festival Day 1 — approximate
-    '2026-02-19', // Spring Festival Day 2 — approximate
-    '2026-02-20', // Spring Festival Day 3 — approximate
-    '2026-02-23', // Spring Festival compensatory — approximate
-    '2026-02-24', // Spring Festival compensatory — approximate
-    '2026-02-28', // Peace Memorial Day
-    '2026-04-03', // Children's Day compensatory — approximate
-    '2026-04-04', // Children's Day / Tomb Sweeping — approximate
-    '2026-05-01', // Labor Day
-    '2026-06-19', // Dragon Boat Festival — approximate
-    '2026-09-25', // Mid-Autumn Festival — approximate
-    '2026-10-09', // National Day compensatory — approximate
-];
+/** TWSE closure days, from the shared official schedule. */
+export const TWSE_STATIC_HOLIDAYS: readonly string[] = TWSE_CLOSURES;
 
 const HOLIDAY_SET = new Set<string>(TWSE_STATIC_HOLIDAYS);
 
@@ -157,7 +108,11 @@ export function isTwseTradingDay(date: string): boolean {
  *   → next 5 trading days: May 12, May 13, May 14, May 15, May 18
  *   → returns '2026-05-18'
  */
-export function addTwseTradingDays(startDate: string, tradingDays: number): string {
+export function addTwseTradingDays(
+    startDate: string,
+    tradingDays: number,
+    isTradingDay: (date: string) => boolean = isTwseTradingDay,
+): string {
     assertIsoDate(startDate);
     if (!Number.isInteger(tradingDays) || tradingDays <= 0) throw new InvalidHorizonError(tradingDays);
 
@@ -173,7 +128,7 @@ export function addTwseTradingDays(startDate: string, tradingDays: number): stri
             );
         }
         current = addCalendarDays(current, 1);
-        if (isTwseTradingDay(current)) count++;
+        if (isTradingDay(current)) count++;
     }
 
     return current;
