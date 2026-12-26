@@ -227,7 +227,7 @@ describe('defaultFeeAndTax', () => {
         // 40,000 x 0.1425% = 57；x 0.1% = 40
         ['賣出 ETF', 'SELL', '0050', '2026-01-05', 1000, 40, { fee: 57, tax: 40 }],
         ['賣出債券 ETF（停徵期間）', 'SELL', '00679B', '2026-12-31', 1000, 40, { fee: 57, tax: 0 }],
-        ['賣出債券 ETF（停徵期滿）', 'SELL', '00679B', '2027-01-04', 1000, 40, { fee: 57, tax: 40 }],
+        ['賣出債券 ETF（延長停徵後）', 'SELL', '00679B', '2027-01-04', 1000, 40, { fee: 57, tax: 0 }],
         ['整股最低 20 元', 'BUY', '2330', '2026-01-05', 1000, 10, { fee: 20, tax: 0 }],
         ['零股最低 1 元', 'BUY', '2330', '2026-01-05', 5, 100, { fee: 1, tax: 0 }],
         ['期初持股不帶費用', 'OPENING', '2330', '2026-01-05', 1000, 100, { fee: 0, tax: 0 }],
@@ -235,6 +235,57 @@ describe('defaultFeeAndTax', () => {
         ['還沒填股數', 'SELL', '2330', '2026-01-05', NaN, 100, { fee: 0, tax: 0 }],
     ])('%s', (_name, type, stockId, tradeDate, shares, price, expected) => {
         expect(defaultFeeAndTax({ type, stockId, tradeDate, shares, price })).toEqual(expected);
+    });
+
+    // 證券交易稅條例第 2 條、第 2 條之 1。賣出 1,000 股 @40 = 40,000：0.1% = 40、0.3% = 120
+    it.each<[string, string, string, number]>([
+        ['被動式債券 ETF：開始停徵前', '00679B', '2016-12-31', 40],
+        ['被動式債券 ETF：開始停徵', '00679B', '2017-01-01', 0],
+        ['被動式債券 ETF：原本的期限', '00679B', '2026-12-31', 0],
+        ['被動式債券 ETF：延長後第一天', '00679B', '2027-01-01', 0],
+        ['被動式債券 ETF：延長後最後一天', '00679B', '2036-12-31', 0],
+        ['被動式債券 ETF：停徵期滿', '00679B', '2037-01-01', 40],
+        ['主動式債券 ETF：納入前', '00980D', '2026-12-31', 40],
+        ['主動式債券 ETF：納入第一天', '00980D', '2027-01-01', 0],
+        ['主動式債券 ETF：最後一天', '00980D', '2036-12-31', 0],
+        ['主動式債券 ETF：停徵期滿', '00980D', '2037-01-01', 40],
+        // 代號相近但不適用停徵，2027 年前後稅率不變
+        ...['2026-12-31', '2027-01-01'].flatMap((date): [string, string, string, number][] => [
+            ['股票型 ETF', '0050', date, 40],
+            ['主動式股票 ETF', '00980A', date, 40],
+            ['槓桿型債券 ETF', '00680L', date, 40],
+            ['反向型債券 ETF', '00681R', date, 40],
+            ['ETN', '020000', date, 40],
+            ['債券 ETN', '02001B', date, 40],
+            ['TDR', '9105', date, 40],
+            ['一般股票', '2330', date, 120],
+        ]),
+    ])('賣出稅 %s %s %s → %d', (_name, stockId, tradeDate, tax) => {
+        expect(defaultFeeAndTax({ type: 'SELL', stockId, tradeDate, shares: 1000, price: 40 }).tax).toBe(tax);
+    });
+
+    it('依交易日期判斷，不看今天的日期', () => {
+        const sellTax = (tradeDate: string) =>
+            defaultFeeAndTax({ type: 'SELL', stockId: '00980D', tradeDate, shares: 1000, price: 40 }).tax;
+        jest.useFakeTimers();
+        try {
+            for (const today of ['2026-06-01', '2030-06-01', '2040-06-01']) {
+                jest.setSystemTime(new Date(`${today}T04:00:00Z`));
+                expect([sellTax('2026-12-31'), sellTax('2027-01-01'), sellTax('2037-01-01')]).toEqual([40, 0, 40]);
+            }
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('已存的稅額照原樣計算，不會換成新的預設值', () => {
+        const saved = (tax: number) => calculateLedger([
+            buy('2026-01-05', 1000, 38, 54), sell('2026-12-31', 500, 40, 28, 0), sell('2027-01-04', 500, 40, 28, tax),
+        ]);
+        // 成本 38,054，每半 19,027；20,000 - 28 - 19,027 = 945；第二筆再扣已存的稅
+        expect(saved(20).steps.map(step => step.realizedProfit)).toEqual([null, 945, 925]);
+        expect(saved(20).realizedProfit).toBe(1870);
+        expect(saved(0).realizedProfit).toBe(1890);
     });
 });
 
