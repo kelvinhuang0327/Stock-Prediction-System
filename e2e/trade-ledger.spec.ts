@@ -36,7 +36,8 @@ test.describe('Trade ledger on the watchlist page', () => {
         await expect(dialog.getByText(/還沒有交易/)).toBeVisible({ timeout: 30000 });
 
         const add = async (type: string, date: string, shares: string, price: string) => {
-            await dialog.getByLabel('類型', { exact: true }).selectOption(type);
+            // Not exact: the label's text also contains the option names.
+            await dialog.getByLabel('類型').selectOption(type);
             await dialog.getByLabel('日期', { exact: true }).fill(date);
             await dialog.getByLabel('股數', { exact: true }).fill(shares);
             await dialog.getByLabel('單價', { exact: true }).fill(price);
