@@ -28,11 +28,20 @@ On `/watchlist`, press the briefcase icon (交易記錄) on a stock to list, add
 -   **Average cost** is a moving average. Buy fees are part of the cost, a sell leaves the average unchanged, and a stock dividend adds shares at no cost.
 -   **Realized profit** = shares sold x (price - average cost at that time) - fee - tax. **Unrealized profit** = shares x latest price - remaining cost, before any selling fees.
 -   **Fee and tax** are filled in at the full statutory rate. Overwrite them with the numbers on your broker's statement, for example when you get a commission discount or the day-trade tax rate.
+-   **Bond ETF tax** is filled in as 0 by trade date: passive bond ETFs (code ends in B) until 2036-12-31, active bond ETFs (code ends in D) from 2027-01-01 to 2036-12-31. Trades you already saved keep their tax.
 -   **Order**: trades are replayed by date, and in the order you entered them within one day. Back-dated trades recalculate everything after them. A change that would sell more shares than you held on that day is refused.
 -   **Example**: buy 1,000 @ 100 (fee 142), buy 1,000 @ 110 (fee 156), sell 500 @ 120 (fee 85, tax 180). Average cost = 210,298 / 2,000 = 105.149. Realized profit = 60,000 - 85 - 180 - 52,574.5 = 7,160.5.
 -   **Existing holdings**: the average cost and shares you typed in earlier become one 期初持股 trade, dated on the last edit, with the same numbers. To replace it with your real trades, add the buys first, then delete the opening trade.
 -   **Removing a stock** from the watchlist keeps its trades. Its realized profit and dividends stay in the page totals, and adding the stock again restores the position.
 -   **Export**: 匯出交易 CSV downloads every trade; 匯出 CSV inside the dialog downloads one stock.
+
+## 📅 Weekly Review
+
+Open 每週回顧 (`/report/weekly`) from the navigation bar or the watchlist page. The first line says how much you made or lost this week and whether you beat the market. Use the arrows or 跳到日期 to choose another week, and 匯出 Markdown to save it.
+
+-   **Return** is time-weighted, so adding or withdrawing money does not change it. After a large buy or sell, the amount and the return can point in different directions; the page says so when they do.
+-   **資料不足** means a closing price is missing for more than 2 trading days. The page names the stock.
+-   **下週注意** lists your active price alerts and holdings whose fundamental risk is elevated or high. It is not a forecast.
 
 ---
 

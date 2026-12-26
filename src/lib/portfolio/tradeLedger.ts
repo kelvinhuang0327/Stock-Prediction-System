@@ -184,9 +184,29 @@ export function derivedHoldings(result: Pick<LedgerResult, 'shares' | 'avgCost'>
 
 const floorDollar = (units: bigint) => Number(units / SCALE);
 
-/** ETF (00), ETN (02) and TDR (91) pay 0.1%; bond ETFs (00...B) are exempt until the end of 2026. */
+/**
+ * Bond ETFs whose sales are exempt from the securities transaction tax, by trade date (both ends included).
+ * Leveraged (L) and inverse (R) bond ETFs are not exempt and match no rule here.
+ *
+ * Periods, checked 2026-12-26:
+ * - Bill sent to the Legislative Yuan, Executive Yuan, 2026-10-01: https://www.ey.gov.tw/File/DB3891DF2359C41F?A=C
+ * - Passed on 2026-12-22 with the same dates: https://www.cna.com.tw/news/afe/202612220034.aspx
+ * - Text in force until the amendment is promulgated (exempt to 2026-12-31):
+ *   https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340078
+ * Codes: TWSE, sixth character B = bond, C = foreign currency units of a bond ETF, D = active bond:
+ * https://www.twse.com.tw/downloads/zh/ETF/ETFcode.pdf (2025-05-05)
+ * The article exempts the units of listed bond ETFs and sets no condition on the trading currency, so C follows B.
+ */
+const BOND_ETF_TAX_EXEMPTIONS = [
+    { name: '被動式債券 ETF（C 為外幣計價）', code: /^00\w*[BC]$/i, from: '2017-01-01', to: '2036-12-31', source: '證券交易稅條例第 2 條之 1' },
+    { name: '主動式債券 ETF', code: /^00\w*D$/i, from: '2027-01-01', to: '2036-12-31', source: '證券交易稅條例第 2 條之 1' },
+];
+
+/** ETF (00), ETN (02) and TDR (91) pay 0.1%, other stocks 0.3%. */
 function sellTaxRate(stockId: string, tradeDate: string): number {
-    if (/^00\w*B$/i.test(stockId) && tradeDate <= '2026-12-31') return 0;
+    const exempt = BOND_ETF_TAX_EXEMPTIONS.some(({ code, from, to }) =>
+        code.test(stockId) && tradeDate >= from && tradeDate <= to);
+    if (exempt) return 0;
     return /^(00|02|91)/.test(stockId) ? 0.001 : TW_STOCK_COSTS.sellTax;
 }
 
@@ -220,7 +240,7 @@ export function toTaipeiDate(date: Date): string {
     return taipeiDate.format(date);
 }
 
-function isCalendarDate(value: string): boolean {
+export function isCalendarDate(value: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
