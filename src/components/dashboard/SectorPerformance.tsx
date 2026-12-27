@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Activity } from 'lucide-react';
+import { usePolling } from '@/hooks/usePolling';
 
 // Real-time Sector Mapping
 const sectorMap = [
@@ -22,52 +23,43 @@ export function SectorPerformance() {
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<'price' | 'revenue'>('price'); // 'revenue' will remain mock or be hidden
 
-    useEffect(() => {
-        const updateSectors = async () => {
-            const updates = await Promise.all(sectorMap.map(async (s) => {
-                try {
-                    const res = await fetch(`/api/stocks/${s.code}/realtime`);
-                    if (!res.ok) return null;
-                    const json = await res.json();
-                    const rt = json.data;
-                    if (!rt) return null;
+    const updateSectors = useCallback(async (signal: AbortSignal) => {
+        const updates = await Promise.all(sectorMap.map(async (s) => {
+            try {
+                const res = await fetch(`/api/stocks/${s.code}/realtime`, { signal });
+                if (!res.ok) return null;
+                const json = await res.json();
+                const rt = json.data;
+                if (!rt) return null;
 
-                    const price = rt.close > 0 ? rt.close : (rt.open > 0 ? rt.open : 0);
-                    const prev = rt.prevClose || price;
-                    const change = price - prev;
-                    const changePercent = prev > 0 ? (change / prev) * 100 : 0;
+                const price = rt.close > 0 ? rt.close : (rt.open > 0 ? rt.open : 0);
+                const prev = rt.prevClose || price;
+                const change = price - prev;
+                const changePercent = prev > 0 ? (change / prev) * 100 : 0;
 
-                    return {
-                        id: s.code,
-                        name: s.name,
-                        price: price,
-                        changePercent: changePercent,
-                        stocks: 0, // Mock or fetch count?
-                        revenueYoy: (Math.random() - 0.2) * 20, // Keep mock for revenue view
-                        revenueMom: 0
-                    };
-                } catch {
-                    return null;
-                }
-            }));
-
-            const validSectors = updates.filter(s => s !== null);
-            if (validSectors.length > 0) {
-                setSectors(validSectors);
+                return {
+                    id: s.code,
+                    name: s.name,
+                    price: price,
+                    changePercent: changePercent,
+                    stocks: 0, // Mock or fetch count?
+                    revenueYoy: (Math.random() - 0.2) * 20, // Keep mock for revenue view
+                    revenueMom: 0
+                };
+            } catch {
+                return null;
             }
-        };
+        }));
 
-        // `loading` starts true and ends after the initial fetch.
-        const fetchSectors = async () => {
-            // Initial Fetch
-            await updateSectors();
-            setLoading(false);
-        };
-
-        fetchSectors();
-        const timer = setInterval(updateSectors, 5000);
-        return () => clearInterval(timer);
+        if (signal.aborted) return;
+        const validSectors = updates.filter(s => s !== null);
+        if (validSectors.length > 0) {
+            setSectors(validSectors);
+        }
+        // `loading` starts true and ends after the first round.
+        setLoading(false);
     }, []);
+    usePolling(updateSectors, 5000);
 
     if (loading && sectors.length === 0) {
         return (
