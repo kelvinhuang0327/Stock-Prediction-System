@@ -103,6 +103,34 @@ describe('TradeLedgerDialog', () => {
     expect(screen.getByRole('button', { name: '新增' })).toBeInTheDocument();
   });
 
+  it('債券 ETF 賣出稅依交易日期帶出；修改已存的交易沿用原本的稅額', async () => {
+    // 只換掉今天的日期，計時器維持真的
+    jest.useFakeTimers({
+      now: new Date('2027-02-01T04:00:00Z'),
+      doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'queueMicrotask', 'nextTick'],
+    });
+    try {
+      const api = installApi([BUY, { ...BUY, id: 2, type: 'SELL', tradeDate: '2027-01-04', shares: 500, price: 40, fee: 28, tax: 20, note: null }]);
+      const { user, fill } = await open({ ...STOCK, symbol: '00980D', name: '主動式債券' });
+      await user.selectOptions(screen.getByLabelText('類型'), 'SELL');
+      await fill('股數', '500');
+      await fill('單價', '40');
+      await fill('日期', '2026-12-31');
+      expect(screen.getByLabelText('交易稅')).toHaveValue(20);
+      await fill('日期', '2027-01-04');
+      expect(screen.getByLabelText('交易稅')).toHaveValue(0);
+
+      await user.click(screen.getByRole('button', { name: '修改 2027-01-04 賣出' }));
+      expect(screen.getByLabelText('交易稅')).toHaveValue(20);
+      await fill('備註', '改備註');
+      await user.click(screen.getByRole('button', { name: '儲存修改' }));
+      await waitFor(() => expect(api.trades[1].note).toBe('改備註'));
+      expect(api.trades[1].tax).toBe(20);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each([
     ['CASH_DIVIDEND', ['股利金額', '手續費', '稅／補充保費'], ['股數', '單價']],
     ['STOCK_DIVIDEND', ['股數'], ['單價', '手續費', '交易稅']],

@@ -1,4 +1,5 @@
 import { Stock } from '@/lib/mockData';
+import type { SignalContext } from '@/lib/portfolio/decisionContext';
 import type { PortfolioImpact } from '@/types/portfolio';
 
 /** localStorage-based watchlist item with portfolio holdings */
@@ -29,6 +30,8 @@ export interface DbWatchlistItem {
     lastQuoteDate: string | null;
     /** null when the stock has no trades; entryPrice and quantity follow from the trades otherwise. */
     ledger?: TradeTotals | null;
+    /** null when the daily snapshots could not be read. */
+    signalContext?: SignalContext | null;
 }
 
 export interface TradeTotals {
@@ -116,6 +119,9 @@ export interface WatchlistRowViewModel {
     recommendationBucket?: string;
     alphaConfidence?: number;
     portfolioImpact?: PortfolioImpact;
+    // Decision context, DB mode only
+    signalContext?: SignalContext | null;
+    lastQuoteDate?: string | null;
     // Computed portfolio
     marketValue: number;
     costBasis: number;

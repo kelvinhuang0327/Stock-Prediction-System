@@ -3,19 +3,13 @@
 import React from 'react';
 import { Bell, Trash2 } from 'lucide-react';
 import { formatTaipeiDateTime } from '@/lib/datetime';
+import { priceAlertLabel } from '@/lib/notify/priceAlertLabel';
 import { PriceAlert } from '@/components/watchlist/PriceAlertDialog';
 
 interface Props {
     alerts: PriceAlert[];
     onDelete: (id?: number) => void;
 }
-
-const ALERT_LABELS: Record<string, (v: number) => string> = {
-    above: (v) => `價格高於 ${v}`,
-    below: (v) => `價格低於 ${v}`,
-    change_up: (v) => `漲幅超過 ${v}%`,
-    change_down: (v) => `跌幅超過 ${v}%`,
-};
 
 export function WatchlistAlertsPanel({ alerts, onDelete }: Props) {
     if (alerts.length === 0) return null;
@@ -34,7 +28,7 @@ export function WatchlistAlertsPanel({ alerts, onDelete }: Props) {
                             <div>
                                 <div className="font-medium">{alert.symbol}</div>
                                 <div className="text-sm text-muted-foreground">
-                                    {ALERT_LABELS[alert.type]?.(alert.value) ?? `${alert.type}: ${alert.value}`}
+                                    {priceAlertLabel(alert.type, alert.value)}
                                 </div>
                                 <div className="text-xs text-muted-foreground mt-1">
                                     上次檢查：{formatTaipeiDateTime(alert.lastCheckedAt, '尚未檢查')}
