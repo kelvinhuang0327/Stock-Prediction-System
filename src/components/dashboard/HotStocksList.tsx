@@ -138,7 +138,7 @@ function StockTable({ title, stocks, icon }: { title: string; stocks: Stock[]; i
                                         </div>
                                     </td>
                                     <td className={`p-3 text-right font-medium ${colorClass}`}>
-                                        <Badge variant={isPositive ? "destructive" : "secondary"} className={`bg-opacity-10 hover:bg-opacity-20 text-xs ${isPositive ? 'bg-red-500 text-red-600' : 'bg-green-500 text-green-600'}`}>
+                                        <Badge variant={isPositive ? "destructive" : "secondary"} className={`text-xs ${isPositive ? 'bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400' : 'bg-green-500/10 hover:bg-green-500/20 text-green-600 dark:text-green-400'}`}>
                                             {Math.abs(stock.changePercent).toFixed(2)}%
                                         </Badge>
                                     </td>

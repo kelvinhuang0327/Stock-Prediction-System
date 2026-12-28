@@ -21,7 +21,7 @@ const REQUIRED_GOVERNANCE_FLAGS = {
 } as const;
 
 export const StrategyResearchStaticView: React.FC<Props> = ({ fixture }) => (
-  <main className="min-h-screen bg-gray-50 py-8 px-4">
+  <main className="min-h-screen bg-gray-50 text-gray-900 py-8 px-4">
     <div className="mx-auto max-w-3xl space-y-6">
       {/* ── Governance Banner ──────────────────────────────── */}
       <header role="banner" className="rounded-lg bg-white shadow-sm border border-gray-200 px-6 py-5">

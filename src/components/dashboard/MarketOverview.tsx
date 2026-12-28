@@ -84,23 +84,23 @@ export function MarketOverview() {
     return (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {/* Market Regime Card */}
-            <div className={`p-6 rounded-xl border flex flex-col justify-between shadow-sm relative overflow-hidden ${status?.status === 'Bullish' ? 'bg-red-50 border-red-200' :
-                    status?.status === 'Bearish' ? 'bg-green-50 border-green-200' : // Taiwan green is bearish usually means safe? No, Bearish is bad. Wait.
+            <div className={`p-6 rounded-xl border flex flex-col justify-between shadow-sm relative overflow-hidden ${status?.status === 'Bullish' ? 'bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-900' :
+                    status?.status === 'Bearish' ? 'bg-green-50 border-green-200 dark:bg-green-950/40 dark:border-green-900' : // Taiwan green is bearish usually means safe? No, Bearish is bad. Wait.
                         // In Taiwan, Red is Up/Good (Bullish), Green is Down/Bad (Bearish).
                         // But generally "Safe" is Green in UI design.
                         // Let's stick to Taiwan colors: Red = Bullish/Hot, Green = Bearish/Cold.
-                        'bg-gray-50 border-gray-200'
+                        'bg-muted/50'
                 }`}>
 
                 <div>
                     <div className="flex items-center gap-2 mb-2">
-                        <ShieldCheck className={`w-5 h-5 ${status?.status === 'Bullish' ? 'text-red-600' :
-                                status?.status === 'Bearish' ? 'text-green-600' : 'text-gray-600'
+                        <ShieldCheck className={`w-5 h-5 ${status?.status === 'Bullish' ? 'text-red-600 dark:text-red-400' :
+                                status?.status === 'Bearish' ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'
                             }`} />
                         <span className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Market Regime</span>
                     </div>
-                    <div className={`text-2xl font-black ${status?.status === 'Bullish' ? 'text-red-600' :
-                            status?.status === 'Bearish' ? 'text-green-600' : 'text-gray-600'
+                    <div className={`text-2xl font-black ${status?.status === 'Bullish' ? 'text-red-600 dark:text-red-400' :
+                            status?.status === 'Bearish' ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'
                         }`}>
                         {status?.status || 'Loading...'}
                     </div>
@@ -118,8 +118,8 @@ export function MarketOverview() {
                 const isPositive = index.change >= 0;
                 const Icon = isPositive ? ArrowUp : ArrowDown;
                 // Taiwan: Red Up, Green Down
-                const colorClass = isPositive ? 'text-red-600' : 'text-green-600';
-                const bgClass = isPositive ? 'bg-red-50' : 'bg-green-50';
+                const colorClass = isPositive ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400';
+                const bgClass = isPositive ? 'bg-red-50 dark:bg-red-950/40' : 'bg-green-50 dark:bg-green-950/40';
 
                 return (
                     <div

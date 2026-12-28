@@ -289,13 +289,13 @@ export function BacktestDashboard() {
 
                                             {/* Pre-surge Features */}
                                             <div className="flex gap-2 mt-2 pt-2 border-t border-dashed overflow-x-auto">
-                                                <div className="bg-gray-100 px-2 py-1 rounded text-[10px] whitespace-nowrap">
+                                                <div className="bg-muted px-2 py-1 rounded text-[10px] whitespace-nowrap">
                                                     YoY: <span className="font-bold">{c.preRevenueYoY}%</span>
                                                 </div>
-                                                <div className="bg-gray-100 px-2 py-1 rounded text-[10px] whitespace-nowrap">
+                                                <div className="bg-muted px-2 py-1 rounded text-[10px] whitespace-nowrap">
                                                     Chip: <span className="font-bold">{c.preChipConcentration}</span>
                                                 </div>
-                                                <div className="bg-gray-100 px-2 py-1 rounded text-[10px] whitespace-nowrap">
+                                                <div className="bg-muted px-2 py-1 rounded text-[10px] whitespace-nowrap">
                                                     For: <span className="font-bold">{c.preForeignHolding}%</span>
                                                 </div>
                                             </div>

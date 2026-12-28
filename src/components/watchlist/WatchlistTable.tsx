@@ -53,9 +53,9 @@ export function WatchlistTable({
                             <SortableTh align="right" className="hidden lg:table-cell" onClick={() => onSort('volume')}>成交量{sortIndicator('volume')}</SortableTh>
                             <Th align="right" className="hidden lg:table-cell">週漲跌</Th>
                             <Th align="right" className="hidden lg:table-cell">量變化</Th>
-                            <SortableTh align="center" className="bg-red-50/50" onClick={() => onSort('score')}>策略評分{sortIndicator('score')}</SortableTh>
-                            <SortableTh align="center" className="bg-purple-50/50 hidden md:table-cell" onClick={() => onSort('alphaScore')}>Alpha{sortIndicator('alphaScore')}</SortableTh>
-                            <Th className="bg-red-50/50">策略訊號</Th>
+                            <SortableTh align="center" className="bg-red-50/50 dark:bg-red-950/30" onClick={() => onSort('score')}>策略評分{sortIndicator('score')}</SortableTh>
+                            <SortableTh align="center" className="bg-purple-50/50 dark:bg-purple-950/30 hidden md:table-cell" onClick={() => onSort('alphaScore')}>Alpha{sortIndicator('alphaScore')}</SortableTh>
+                            <Th className="bg-red-50/50 dark:bg-red-950/30">策略訊號</Th>
                             <Th className="hidden md:table-cell">分析摘要</Th>
                             <Th className="hidden lg:table-cell">基本面</Th>
                             <Th className="hidden lg:table-cell">持倉脈絡</Th>
@@ -153,15 +153,15 @@ function WatchlistRow({ row, onEditHoldings, onSetAlert, onRemove }: {
                 )}
             </td>
             {/* Score */}
-            <td className="p-4 text-center bg-red-50/20">
+            <td className="p-4 text-center bg-red-50/20 dark:bg-red-950/15">
                 <ScoreCell analysis={analysis} />
             </td>
             {/* Alpha Score */}
-            <td className="p-4 text-center bg-purple-50/20 hidden md:table-cell">
+            <td className="p-4 text-center bg-purple-50/20 dark:bg-purple-950/15 hidden md:table-cell">
                 <AlphaScoreCell alphaScore={row.alphaScore} bucket={row.recommendationBucket} />
             </td>
             {/* Signal */}
-            <td className="p-4 bg-red-50/20">
+            <td className="p-4 bg-red-50/20 dark:bg-red-950/15">
                 <SignalCell analysis={analysis} />
             </td>
             {/* Reason */}
