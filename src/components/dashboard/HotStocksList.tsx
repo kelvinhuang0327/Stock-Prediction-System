@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowUp, ArrowDown, TrendingUp, TrendingDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import type { RankingsRowItem } from '@/types/api-payloads';
 
 type Stock = {
     symbol: string;
@@ -14,41 +15,30 @@ type Stock = {
     volume: number; // 張
 };
 
+const LIST_SIZE = 5;
+
+/** The strongest or weakest stocks of the latest trading day, for rows with complete numbers. */
+async function loadRanking(type: 'gainers' | 'losers'): Promise<Stock[]> {
+    // A few spare rows, in case the first ones lack a price or a change.
+    const res = await fetch(`/api/rankings?type=${type}&limit=${LIST_SIZE * 2}`);
+    if (!res.ok) return [];
+    const { data } = await res.json() as { data: RankingsRowItem[] };
+    return data.flatMap(({ symbol, name, price, change, changePercent, volume }) => (
+        price == null || change == null || changePercent == null
+            ? []
+            : [{ symbol, name, price, change, changePercent, volume: Math.round((volume ?? 0) / 1000) }]
+    )).slice(0, LIST_SIZE);
+}
+
 export function HotStocksList() {
-    // For "Hot Stocks", usually we need a specific API. 
-    // Since we don't have a ranking API yet, let's pick some popular stocks.
-    // We can fetch their real-time data.
-    // We'll separate them into gainers/losers based on real-time change.
-    const [stocks, setStocks] = useState<Stock[]>([]);
+    const [gainers, setGainers] = useState<Stock[]>([]);
+    const [losers, setLosers] = useState<Stock[]>([]);
 
     useEffect(() => {
-        const fetchStocks = async () => {
-            try {
-                const listRes = await fetch('/api/stocks?limit=50');
-                if (listRes.ok) {
-                    const listJson = await listRes.json();
-                    const dbStocks = listJson.data.map((s: Stock) => ({
-                        symbol: s.symbol,
-                        name: s.name,
-                        price: s.price,
-                        change: s.change,
-                        changePercent: s.changePercent,
-                        volume: Math.round(s.volume / 1000)
-                    }));
-
-                    dbStocks.sort((a: Stock, b: Stock) => b.changePercent - a.changePercent);
-                    setStocks(dbStocks);
-                }
-            } catch (error) {
-                console.error("Failed to fetch hot stocks", error);
-            }
-        };
-
-        fetchStocks();
+        const onError = (error: unknown) => console.error("Failed to fetch hot stocks", error);
+        loadRanking('gainers').then(setGainers).catch(onError);
+        loadRanking('losers').then(setLosers).catch(onError);
     }, []);
-
-    const gainers = stocks.slice(0, 5);
-    const losers = [...stocks].sort((a, b) => a.changePercent - b.changePercent).slice(0, 5);
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -73,6 +73,16 @@ const RANKING_TABS: { key: RankingType; label: string; icon: React.ReactNode }[]
     { key: 'alpha', label: 'Alpha 候選', icon: <Sparkles className="w-4 h-4" /> },
 ];
 
+const changePercentColumn: ColumnDef<RankingItem> = {
+    key: 'changePercent', header: '漲跌幅', sortable: true, align: 'right',
+    accessor: (item) => item.changePercent,
+    render: (item) => {
+        if (item.changePercent == null) return '-';
+        const isUp = item.changePercent > 0;
+        return <span className={isUp ? 'text-red-500' : item.changePercent < 0 ? 'text-green-500' : ''}>{isUp ? '+' : ''}{item.changePercent}%</span>;
+    },
+};
+
 export default function RankingsPage() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<RankingType>('volume');
@@ -176,6 +186,7 @@ export default function RankingsPage() {
                         );
                     },
                 },
+                ...(['volume', 'gainers', 'losers'].includes(activeTab) ? [changePercentColumn] : []),
                 {
                     key: 'volume', header: '成交量', sortable: true, align: 'right', hideOnMobile: true,
                     accessor: (item) => item.volume,
@@ -224,15 +235,7 @@ export default function RankingsPage() {
                         return <span className={isUp ? 'text-red-500' : 'text-green-500'}>{isUp ? '+' : ''}{item.change}</span>;
                     },
                 },
-                {
-                    key: 'changePercent', header: '漲跌幅', sortable: true, align: 'right',
-                    accessor: (item) => item.changePercent,
-                    render: (item) => {
-                        if (item.changePercent == null) return '-';
-                        const isUp = item.changePercent > 0;
-                        return <span className={isUp ? 'text-red-500' : 'text-green-500'}>{isUp ? '+' : ''}{item.changePercent}%</span>;
-                    },
-                },
+                changePercentColumn,
                 {
                     key: 'volume', header: '成交量', sortable: true, align: 'right',
                     accessor: (item) => item.volume,
@@ -329,12 +332,13 @@ export default function RankingsPage() {
             {/* Standard Rankings Table */}
             {!loading && response && activeTab !== 'alpha' && (
                 <DataTable
+                    key={activeTab}
                     data={response.data}
                     columns={columns}
                     searchable
                     searchPlaceholder="搜尋股票代號或名稱..."
                     searchKeys={['symbol', 'name', 'industry']}
-                    defaultSort={{ key: getSortKey(activeTab), direction: 'desc' }}
+                    defaultSort={{ key: getSortKey(activeTab), direction: activeTab === 'losers' ? 'asc' : 'desc' }}
                     pageSize={20}
                     onRowClick={(item) => {
                         if (activeTab === 'sector') {
@@ -380,8 +384,8 @@ function getSortKey(tab: RankingType): string {
         case 'trust': return 'trustBuy';
         case 'dealer': return 'dealerBuy';
         case 'volume': return 'volume';
-        case 'gainers': return 'change';
-        case 'losers': return 'change';
+        case 'gainers': return 'changePercent';
+        case 'losers': return 'changePercent';
         case 'sector': return 'changePercent';
         case 'alpha': return 'alphaScore';
         default: return 'volume';

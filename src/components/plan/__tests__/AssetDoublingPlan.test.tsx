@@ -194,6 +194,46 @@ describe('AssetDoublingPlan', () => {
     expect(screen.getByText(/回測模擬報酬/)).toBeInTheDocument();
   });
 
+  it('lists the rows that the screen API really returns, without made-up numbers', async () => {
+    const api = setupFetch();
+    api.setScreenPayload({ candidates: [{
+      symbol: '2330', name: '台積電', closePrice: 998, priceChangePercent: 1.2, isETF: false, alphaScore: 72.4,
+      technicalScore: 81, chipScore: 64, screenBucket: 'Strong Candidate', whyIncluded: '技術面與籌碼同步轉強',
+    }] });
+    render(<AssetDoublingPlan />);
+
+    expect(await screen.findByText('台積電')).toBeInTheDocument();
+    expect(screen.getByText('72')).toBeInTheDocument();
+    expect(screen.getByText('強勢候選')).toBeInTheDocument();
+    expect(screen.getByText('64%')).toBeInTheDocument();
+    expect(screen.getByText('技術面與籌碼同步轉強')).toBeInTheDocument();
+    expect(screen.queryByText(/60D 漲幅/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /潛力珍珠/ })).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/NaN|undefined/);
+  });
+
+  it.each([
+    ['no revenue data, such as an ETF', null, '無資料'],
+    ['falling revenue', -5.04, '-5.0%'],
+    ['growing revenue', 12, '+12.0%'],
+  ])('analyzes a stock with %s and the wrapped watchlist response', async (_name, revenueYoY, shown) => {
+    const api = setupFetch();
+    const base = api.fetchMock.getMockImplementation()!;
+    api.fetchMock.mockImplementation(async (input: string, init?: RequestInit) => {
+      if (input === '/api/watchlist') return { ok: true, json: async () => ({ data: [makeWatchlistItem('0050')], sample_size: 1 }) };
+      if (input === '/api/strategy/screen') return { ok: true, json: async () => ({ candidates: [] }) };
+      if (input === '/api/strategy/analyze') return { ok: true, json: async () => ({ ...makeCandidate({ stockId: '0050', name: '分析標的' }), revenueYoY, rsScore: undefined }) };
+      return base(input, init);
+    });
+    render(<AssetDoublingPlan />);
+    expect(await screen.findByText('1 Positions')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('輸入股票代號 (如: 2330)'), { target: { value: '0050' } });
+    fireEvent.click(screen.getByRole('button', { name: '開始分析' }));
+
+    expect(await screen.findByRole('button', { name: '已加入自選' })).toBeInTheDocument();
+    expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
+  });
+
   it('reports analysis errors and tolerates missing history and sentiment data', async () => {
     const api = setupFetch();
     api.fetchMock.mockImplementation(async (input: string) => {

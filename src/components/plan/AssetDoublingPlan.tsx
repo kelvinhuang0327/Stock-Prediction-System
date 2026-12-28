@@ -17,6 +17,8 @@ import {
     Trophy
 } from 'lucide-react';
 import type { ScreeningResult } from '@/lib/services/StrategyScreeningService';
+import type { ScreenCandidate } from '@/lib/screen/StrategyScreenEngine';
+import { BucketBadge } from '@/components/ui/badges';
 import { BacktestDashboard } from './BacktestDashboard';
 import { InteractiveLineChart } from '@/components/charts/InteractiveLineChart';
 import { SectorRotationMap } from '../analysis/SectorRotationMap';
@@ -29,6 +31,29 @@ const STAGES = [
     { label: '第三階段', target: '800萬', multiplier: '8x', desc: '資產躍遷' },
     { label: '第四階段', target: '1600萬', multiplier: '16x', desc: '最終目標' },
 ];
+
+/** A stock on this page. ETFs and stocks without revenue data have no revenue growth. */
+type PlanStock = Omit<ScreeningResult, 'revenueYoY'> & { revenueYoY?: number | null; alphaScore?: number; screenBucket?: string };
+
+/** The screen API returns ScreenCandidate rows; older payloads already have this page's fields. */
+function toPlanStock(row: ScreenCandidate | PlanStock): PlanStock {
+    if ('stockId' in row) return row;
+    return {
+        stockId: row.symbol,
+        name: row.name,
+        eps: 0,
+        chipStrength: row.chipScore,
+        technicalScore: row.technicalScore,
+        reason: row.whyIncluded,
+        closePrice: row.closePrice,
+        priceChangePercent: row.priceChangePercent,
+        isETF: row.isETF,
+        alphaScore: row.alphaScore,
+        screenBucket: row.screenBucket,
+    };
+}
+
+const formatGrowth = (value: number | null | undefined) => (value == null ? '無資料' : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`);
 
 function ConcentrationSparkline({ data }: { data: number[] }) {
     if (!data || data.length === 0) return null;
@@ -75,7 +100,7 @@ async function getJsonIfOk(url: string) {
 
 export function AssetDoublingPlan() {
     const [currentStage, setCurrentStage] = useState(0);
-    const [candidates, setCandidates] = useState<ScreeningResult[]>([]);
+    const [candidates, setCandidates] = useState<PlanStock[]>([]);
     const [loading, setLoading] = useState(true); // Changed from isLoading to loading
     const [error, setError] = useState<string | null>(null);
     const [selectedStrategy] = useState<'AssetDoubling' | 'MomentumSwing' | 'DayTradePrep'>('AssetDoubling'); // Added
@@ -84,7 +109,7 @@ export function AssetDoublingPlan() {
     // New states for custom analysis
     const [searchQuery, setSearchQuery] = useState('');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [analysisResult, setAnalysisResult] = useState<ScreeningResult | null>(null);
+    const [analysisResult, setAnalysisResult] = useState<PlanStock | null>(null);
     const [analysisError, setAnalysisError] = useState<string | null>(null);
     const [historyData, setHistoryData] = useState<{ date: string; value: number }[]>([]);
     const [sentimentResult, setSentimentResult] = useState<{ score: number; label: string; headline: string; factors: string[] } | null>(null);
@@ -93,13 +118,13 @@ export function AssetDoublingPlan() {
     const [watchlist, setWatchlist] = useState<Array<{ stockId: string; name: string; changePercent: number; entryPrice?: number; currentPrice?: number }>>([]);
     const [marketStatus, setMarketStatus] = useState<{ status: string; scalingFactor: number; indexClose: number; regime?: 'BULL' | 'NEUTRAL' | 'CORRECTION' | 'BEAR'; ma20?: number } | null>(null);
     // A watchlist toggle shows at once; the next watchlist load (or a new analysis) replaces it.
-    const [addedOverride, setAddedOverride] = useState<{ result: ScreeningResult; watchlist: typeof watchlist; added: boolean } | null>(null);
+    const [addedOverride, setAddedOverride] = useState<{ result: PlanStock; watchlist: typeof watchlist; added: boolean } | null>(null);
 
     // Fetch Watchlist & Market Status on Mount
     const fetchCommonData = useCallback(() => getJsonIfOk('/api/watchlist')
         .then((data) => {
             // Watchlist
-            if (data !== undefined) setWatchlist(data);
+            if (data !== undefined) setWatchlist(Array.isArray(data) ? data : data.data ?? []);
             // Market Status
             return getJsonIfOk('/api/market-status');
         })
@@ -128,7 +153,7 @@ export function AssetDoublingPlan() {
                 if (!response.ok) throw new Error('Failed to fetch candidates');
                 const data = await response.json();
                 // Support both new ScreenResult format and legacy array
-                setCandidates(Array.isArray(data) ? data : data.candidates || []);
+                setCandidates((Array.isArray(data) ? data : data.candidates || []).map(toPlanStock));
             } catch (err) {
                 setError(err instanceof Error ? err.message : String(err));
             } finally {
@@ -455,7 +480,7 @@ export function AssetDoublingPlan() {
                                             {(() => {
                                                 const rawScore = analysisResult.isETF
                                                     ? (analysisResult.chipStrength / 100 * 50) + (analysisResult.technicalScore / 100 * 50)
-                                                    : (Math.min(analysisResult.revenueYoY, 50) / 30 * 40) + (analysisResult.chipStrength / 100 * 30) + (analysisResult.technicalScore / 100 * 30);
+                                                    : (Math.min(analysisResult.revenueYoY ?? 0, 50) / 30 * 40) + (analysisResult.chipStrength / 100 * 30) + (analysisResult.technicalScore / 100 * 30);
                                                 return Math.round(Math.min(rawScore, 100));
                                             })()}
                                         </div>
@@ -465,8 +490,8 @@ export function AssetDoublingPlan() {
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                     <AnalysisMetric
                                         label="營收動能"
-                                        value={`+${analysisResult.revenueYoY.toFixed(1)}%`}
-                                        status={analysisResult.revenueYoY >= 30 ? 'success' : 'warning'}
+                                        value={formatGrowth(analysisResult.revenueYoY)}
+                                        status={(analysisResult.revenueYoY ?? 0) >= 30 ? 'success' : 'warning'}
                                         desc="目標: YoY > 30%"
                                     />
                                     <AnalysisMetric
@@ -489,8 +514,8 @@ export function AssetDoublingPlan() {
                                     />
                                     <AnalysisMetric
                                         label="相對強度 (RS)"
-                                        value={`${analysisResult.rsScore || 50}`}
-                                        status={(analysisResult.rsScore || 50) >= 80 ? 'success' : (analysisResult.rsScore || 50) >= 50 ? 'warning' : 'danger'}
+                                        value={analysisResult.rsScore == null ? '無資料' : `${analysisResult.rsScore}`}
+                                        status={analysisResult.rsScore == null ? 'warning' : analysisResult.rsScore >= 80 ? 'success' : analysisResult.rsScore >= 50 ? 'warning' : 'danger'}
                                         desc="領先大盤指數"
                                     />
                                 </div>
@@ -588,6 +613,7 @@ export function AssetDoublingPlan() {
                                     <TrendingUp className="w-6 h-6 text-red-600" />
                                     當前候選標的
                                 </h3>
+                                {candidates.some(s => /💎|🚀/.test(s.potentialLabel ?? '')) && (
                                 <div className="flex bg-muted p-1 rounded-lg gap-1 self-start">
                                     <button
                                         onClick={() => setFilterType('all')}
@@ -608,6 +634,7 @@ export function AssetDoublingPlan() {
                                         🚀 強勢發動
                                     </button>
                                 </div>
+                                )}
                             </div>
 
                             {loading ? (
@@ -654,17 +681,19 @@ export function AssetDoublingPlan() {
                                                         <span className="text-sm font-mono text-muted-foreground">{stock.stockId}</span>
                                                     </div>
                                                     <div className="flex gap-2">
-                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${stock.potentialLabel?.includes('💎') ? 'bg-amber-100 text-amber-700' :
+                                                        {stock.screenBucket ? <BucketBadge bucket={stock.screenBucket} labelMode="chinese" /> : <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${stock.potentialLabel?.includes('💎') ? 'bg-amber-100 text-amber-700' :
                                                             stock.potentialLabel?.includes('🚀') ? 'bg-red-600 text-white animate-pulse' :
                                                                 stock.potentialLabel?.includes('投信') ? 'bg-purple-100 text-purple-700 border border-purple-200' :
                                                                     stock.potentialLabel?.includes('⚠️') ? 'bg-gray-100 text-gray-700' :
                                                                         'bg-blue-100 text-blue-700'
                                                             }`}>
                                                             {stock.potentialLabel || '分析中'}
-                                                        </span>
-                                                        <span className="text-[10px] bg-muted px-2 py-0.5 rounded-full font-medium">
-                                                            60D 漲幅: {stock.climbPercent?.toFixed(1)}%
-                                                        </span>
+                                                        </span>}
+                                                        {stock.climbPercent != null && (
+                                                            <span className="text-[10px] bg-muted px-2 py-0.5 rounded-full font-medium">
+                                                                60D 漲幅: {stock.climbPercent.toFixed(1)}%
+                                                            </span>
+                                                        )}
                                                         {stock.backtestEvidence && (
                                                             <div className="flex items-center gap-1 bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-200">
                                                                 <Trophy className="w-3 h-3" />
@@ -677,8 +706,8 @@ export function AssetDoublingPlan() {
                                                     <div className="flex flex-col items-end">
                                                         <div className="text-[10px] text-muted-foreground italic font-bold uppercase tracking-wider">Alpha Score</div>
                                                         <div className="text-2xl font-black text-red-600 flex items-center gap-1">
-                                                            {stock.revenueYoY >= 30 && stock.climbPercent! < 20 ? '🥇' : ''}
-                                                            {stock.revenueYoY.toFixed(0)}
+                                                            {(stock.revenueYoY ?? 0) >= 30 && (stock.climbPercent ?? Infinity) < 20 ? '🥇' : ''}
+                                                            {(stock.alphaScore ?? stock.revenueYoY)?.toFixed(0) ?? '-'}
                                                         </div>
                                                     </div>
                                                     <ArrowUpRight className="w-5 h-5 text-red-500 opacity-20 group-hover:opacity-100 transition-opacity" />
@@ -688,7 +717,7 @@ export function AssetDoublingPlan() {
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                                 <div className="bg-muted/30 p-2 rounded-lg border border-transparent group-hover:border-red-100 transition-all">
                                                     <div className="text-[9px] text-muted-foreground uppercase font-bold">相對強度 (RS)</div>
-                                                    <div className={`text-sm font-semibold ${(stock.rsScore || 50) >= 80 ? 'text-red-600' : ''}`}>{stock.rsScore || 50}</div>
+                                                    <div className={`text-sm font-semibold ${(stock.rsScore ?? 0) >= 80 ? 'text-red-600' : ''}`}>{stock.rsScore ?? '-'}</div>
                                                 </div>
                                                 <div className="bg-muted/30 p-2 rounded-lg border border-transparent group-hover:border-red-100 transition-all flex flex-col justify-between">
                                                     <div>
@@ -713,10 +742,10 @@ export function AssetDoublingPlan() {
                                                         <span className="text-[8px] opacity-70">Kelly</span>
                                                     </div>
                                                     <div className="text-sm font-bold flex items-baseline gap-1">
-                                                        {stock.suggestedPositionSize ?? 0}
+                                                        {stock.suggestedPositionSize ?? '-'}
                                                         <span className="text-xs font-normal opacity-80">張</span>
                                                         <span className="text-[10px] ml-auto font-mono opacity-50">
-                                                            ({stock.kellyPositionPct ?? 0}%)
+                                                            ({stock.kellyPositionPct ?? '-'}%)
                                                         </span>
                                                     </div>
                                                 </div>

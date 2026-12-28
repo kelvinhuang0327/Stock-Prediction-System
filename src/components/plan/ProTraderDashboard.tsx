@@ -23,7 +23,7 @@ interface MarketStatus {
 
 interface ProTraderProps {
     marketStatus: MarketStatus | null;
-    candidates: ScreeningResult[];
+    candidates: Pick<ScreeningResult, 'technicalScore' | 'chipStrength'>[];
     onClose?: () => void;
 }
 

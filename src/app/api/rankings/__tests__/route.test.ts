@@ -157,27 +157,43 @@ describe('GET /api/rankings', () => {
   });
 
   it.each([
-    ['volume', ['BBB', 'CCC', 'AAA']],
-    ['gainers', ['CCC', 'AAA', 'BBB']],
-    ['losers', ['BBB', 'AAA', 'CCC']],
+    ['volume', ['BBB', 'CCC', 'AAA', 'DDD']],
+    ['gainers', ['CCC', 'AAA', 'BBB', 'DDD']],
+    ['losers', ['BBB', 'AAA', 'CCC', 'DDD']],
   ])('ranks latest quotes by %s and falls back to the symbol for missing stock metadata', async (type, expectedSymbols) => {
     mockQuoteFindMany.mockResolvedValue([
       quote('AAA', '2026-03-03', { close: 100, change: 3, volume: 200 }, { name: 'Alpha', industry: 'Tech' }),
       quote('AAA', '2026-03-02', { close: 95, change: 99, volume: 999 }),
       quote('BBB', '2026-03-03', { close: 50, change: -5, volume: 500 }, { name: 'Beta', industry: '' }),
       quote('CCC', '2026-03-03', { close: 75, change: 7, volume: 300 }),
+      quote('DDD', '2026-03-03', { close: 900, change: null, volume: null }),
     ]);
 
-    const response = await GET(request(`?type=${type}&limit=3`));
+    const response = await GET(request(`?type=${type}&limit=4`));
     const body = await response.json();
 
     expect(body.data.map((row: { symbol: string }) => row.symbol)).toEqual(expectedSymbols);
     expect(body.data.find((row: { symbol: string }) => row.symbol === 'CCC')).toMatchObject({
-      name: 'CCC', industry: '', price: 75, change: 7, volume: 300,
+      name: 'CCC', industry: '', price: 75, change: 7, changePercent: 10.29, volume: 300,
       foreignBuy: null, trustBuy: null, dealerBuy: null, totalBuy: null,
     });
-    expect(mockQuoteFindMany).toHaveBeenCalledWith(expect.objectContaining({ take: 500, include: { stock: true } }));
+    // The whole latest trading day, not a cut-off number of rows.
+    expect(mockQuoteFindMany).toHaveBeenCalledWith({ where: { date: '2026-03-03' }, orderBy: [{ date: 'desc' }], include: { stock: true } });
     expect(body.coverage).toMatchObject({ stocks: 8, total: 10, limitations: [] });
+  });
+
+  it.each([
+    ['gainers', ['CHEAP', 'DEAR', 'NEW']],
+    ['losers', ['DEAR', 'CHEAP', 'NEW']],
+  ])('ranks %s by percent, not by dollars', async (type, expectedSymbols) => {
+    mockQuoteFindMany.mockResolvedValue([
+      quote('DEAR', '2026-03-03', { close: 1010, change: 10, volume: 1 }), // +1%
+      quote('CHEAP', '2026-03-03', { close: 11, change: 1, volume: 1 }), // +10%
+      quote('NEW', '2026-03-03', { close: 20, change: 20, volume: 1 }), // no previous close
+    ]);
+    const body = await (await GET(request(`?type=${type}`))).json();
+    expect(body.data.map((row: { symbol: string }) => row.symbol)).toEqual(expectedSymbols);
+    expect(body.data.at(-1).changePercent).toBeNull();
   });
 
   it('builds sector rows from the latest index per name and computes missing percentages safely', async () => {
