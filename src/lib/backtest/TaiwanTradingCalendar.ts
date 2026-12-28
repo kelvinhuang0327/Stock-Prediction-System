@@ -10,11 +10,12 @@
  * - no strategy mutation, no performance claim, no edge claim
  * - no H001-H012
  *
- * Important: The built-in static holiday list is an APPROXIMATION for skeleton
- * observability purposes only. Production use requires official TWSE published data.
+ * Built-in holidays follow TWSE's published yearly schedule (market/twseHolidaySchedule.ts);
+ * unscheduled closures such as typhoon days are not included.
  * All dates are treated as UTC (YYYY-MM-DD). No locale-dependent logic.
  */
 
+import { TWSE_CLOSURES } from '@/lib/market/twseHolidaySchedule';
 import { resolveCurrentDate } from '@/lib/time/currentDate';
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
@@ -100,65 +101,10 @@ export interface TradingCalendarCoverageSummary {
 // ─── Built-in Static Holiday List ─────────────────────────────────────────────
 
 /**
- * Built-in static TWSE holiday approximation for 2024–2026.
- *
- * NOTE: This is an OBSERVABILITY SKELETON approximation.
- * Authoritative data must come from official TWSE calendar publications.
- * Saturdays and Sundays are excluded independently via weekday logic.
- *
- * Dates that fall on weekends are still listed (they remain non-trading regardless).
- * The adapter handles weekend exclusion separately from this list.
+ * Built-in TWSE closures, shared with the other Taiwan calendars and taken from TWSE's yearly
+ * schedule. Dates that fall on weekends are listed too; the weekday logic excludes them anyway.
  */
-export const TAIWAN_STATIC_HOLIDAYS_2024_2026: readonly string[] = [
-  // 2024 ──────────────────────────────────────────────────────────────────────
-  '2024-01-01', // New Year's Day (元旦)
-  '2024-02-08', // Spring Festival Eve (除夕)
-  '2024-02-09', // Spring Festival Day 1 (初一)
-  '2024-02-10', // Spring Festival Day 2 (初二)
-  '2024-02-12', // Spring Festival Day 4 — compensatory Monday
-  '2024-02-13', // Spring Festival Day 5 — compensatory Tuesday
-  '2024-02-14', // Spring Festival Day 6 — compensatory Wednesday
-  '2024-02-28', // Peace Memorial Day (和平紀念日)
-  '2024-04-04', // Children's Day / Tomb Sweeping (兒童節/清明節)
-  '2024-04-05', // Tomb Sweeping Day (清明節)
-  '2024-06-10', // Dragon Boat Festival (端午節)
-  '2024-09-17', // Mid-Autumn Festival (中秋節)
-  '2024-10-10', // National Day (國慶日)
-
-  // 2025 ──────────────────────────────────────────────────────────────────────
-  '2025-01-01', // New Year's Day (元旦)
-  '2025-01-27', // Spring Festival Eve (除夕)
-  '2025-01-28', // Spring Festival Day 1 (初一)
-  '2025-01-29', // Spring Festival Day 2 (初二)
-  '2025-01-30', // Spring Festival Day 3 (初三)
-  '2025-01-31', // Spring Festival Day 4 (初四)
-  '2025-02-03', // Spring Festival compensatory holiday
-  '2025-02-04', // Spring Festival compensatory holiday
-  '2025-02-28', // Peace Memorial Day (和平紀念日)
-  '2025-04-03', // Children's Day compensatory (兒童節補假)
-  '2025-04-04', // Children's Day / Tomb Sweeping (兒童節/清明節)
-  '2025-05-01', // Labor Day (勞動節) — TWSE closed since 2023
-  '2025-05-30', // Dragon Boat Festival (端午節)
-  '2025-10-06', // Mid-Autumn Festival compensatory (中秋補假)
-  '2025-10-07', // Mid-Autumn Festival (中秋節)
-  '2025-10-10', // National Day (國慶日)
-
-  // 2026 ──────────────────────────────────────────────────────────────────────
-  '2026-01-01', // New Year's Day (元旦)
-  '2026-02-17', // Spring Festival Eve (除夕) — approximate
-  '2026-02-18', // Spring Festival Day 1 (初一) — approximate
-  '2026-02-19', // Spring Festival Day 2 (初二) — approximate
-  '2026-02-20', // Spring Festival Day 3 (初三) — approximate
-  '2026-02-23', // Spring Festival compensatory holiday — approximate
-  '2026-02-24', // Spring Festival compensatory holiday — approximate
-  '2026-02-28', // Peace Memorial Day (和平紀念日)
-  '2026-04-03', // Children's Day compensatory — approximate
-  '2026-04-04', // Children's Day / Tomb Sweeping — approximate
-  '2026-05-01', // Labor Day (勞動節)
-  '2026-06-19', // Dragon Boat Festival — approximate
-  '2026-09-25', // Mid-Autumn Festival — approximate
-  '2026-10-09', // National Day compensatory (Oct 10 is Saturday) — approximate
-] as const;
+export const TAIWAN_STATIC_HOLIDAYS: readonly string[] = TWSE_CLOSURES;
 
 // ─── Internal Helpers ─────────────────────────────────────────────────────────
 
@@ -225,7 +171,7 @@ export function buildTaiwanTradingCalendar(
   const startDate = resolveCurrentDate(config.startDate);
   const endDate = resolveCurrentDate(config.endDate);
 
-  const builtInHolidaySet = new Set<string>(TAIWAN_STATIC_HOLIDAYS_2024_2026);
+  const builtInHolidaySet = new Set<string>(TAIWAN_STATIC_HOLIDAYS);
   const holidayOverrideSet = new Set<string>(config.holidayOverrides ?? []);
   const specialSet = new Set<string>(config.specialTradingDayOverrides ?? []);
 
@@ -275,8 +221,8 @@ export function buildTaiwanTradingCalendar(
     specialTradingDayOverrideCount: specialTradingDayHit,
     weekendExcludedCount,
     observabilityNote:
-      'Taiwan trading calendar skeleton. Built-in holiday list is approximate. ' +
-      'Requires official TWSE data for production accuracy. No strategy conclusions.',
+      'Taiwan trading calendar skeleton. Built-in holidays follow the TWSE yearly schedule; ' +
+      'unscheduled closures are not included. No strategy conclusions.',
   };
 }
 

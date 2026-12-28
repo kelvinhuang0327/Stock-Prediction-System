@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ArrowUp, ArrowDown, ShieldCheck, AlertTriangle, TrendingUp } from 'lucide-react';
+import { usePolling } from '@/hooks/usePolling';
 
 export function MarketOverview() {
     const [status, setStatus] = useState<{ status: string; scalingFactor?: number } | null>(null);
@@ -29,58 +30,56 @@ export function MarketOverview() {
         }
     ]);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            // 1. Fetch Market Status (Regime)
+    const fetchData = useCallback(async (signal: AbortSignal) => {
+        // 1. Fetch Market Status (Regime)
+        try {
+            const res = await fetch('/api/market-status', { signal });
+            if (res.ok) {
+                const data = await res.json();
+                setStatus(data);
+            }
+        } catch (e) { if (!signal.aborted) console.error(e); }
+
+        if (signal.aborted) return;
+
+        // 2. Fetch Realtime Indices
+        const codes = ['t00', 'o00', 't13'];
+        const updates = await Promise.all(codes.map(async (code) => {
             try {
-                const res = await fetch('/api/market-status');
-                if (res.ok) {
-                    const data = await res.json();
-                    setStatus(data);
-                }
-            } catch (e) { console.error(e); }
+                const res = await fetch(`/api/stocks/${code}/realtime`, { signal });
+                if (!res.ok) return null;
+                const json = await res.json();
+                return json.data;
+            } catch {
+                return null;
+            }
+        }));
 
-            // 2. Fetch Realtime Indices
-            const codes = ['t00', 'o00', 't13'];
-            const updates = await Promise.all(codes.map(async (code) => {
-                try {
-                    const res = await fetch(`/api/stocks/${code}/realtime`);
-                    if (!res.ok) return null;
-                    const json = await res.json();
-                    return json.data;
-                } catch {
-                    return null;
-                }
-            }));
+        if (signal.aborted) return;
+        setIndices(prev => prev.map(idx => {
+            const rt = updates.find(u => u && u.code === idx.code);
+            if (!rt) return idx;
 
-            setIndices(prev => prev.map(idx => {
-                const rt = updates.find(u => u && u.code === idx.code);
-                if (!rt) return idx;
+            const currentValue = rt.close > 0 ? rt.close : (rt.open > 0 ? rt.open : idx.value);
+            const prevClose = rt.prevClose || currentValue;
 
-                const currentValue = rt.close > 0 ? rt.close : (rt.open > 0 ? rt.open : idx.value);
-                const prevClose = rt.prevClose || currentValue;
+            let change = 0;
+            let changePercent = 0;
 
-                let change = 0;
-                let changePercent = 0;
+            if (currentValue > 0 && prevClose > 0) {
+                change = currentValue - prevClose;
+                changePercent = (change / prevClose) * 100;
+            }
 
-                if (currentValue > 0 && prevClose > 0) {
-                    change = currentValue - prevClose;
-                    changePercent = (change / prevClose) * 100;
-                }
-
-                return {
-                    ...idx,
-                    value: currentValue,
-                    change: change,
-                    changePercent: changePercent,
-                };
-            }));
-        };
-
-        const timer = setInterval(fetchData, 5000);
-        fetchData();
-        return () => clearInterval(timer);
+            return {
+                ...idx,
+                value: currentValue,
+                change: change,
+                changePercent: changePercent,
+            };
+        }));
     }, []);
+    usePolling(fetchData, 5000);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

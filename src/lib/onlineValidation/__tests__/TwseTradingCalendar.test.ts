@@ -18,8 +18,9 @@ describe('TWSE online-validation trading calendar', () => {
     expect(isKnownTwseHoliday('2026-05-18')).toBe(false);
     expect(isTwseTradingDay('2025-01-01')).toBe(false);
     expect(isTwseTradingDay('2026-05-18')).toBe(true);
-    expect(CALENDAR_VERSION).toBe('twse-static-2024-2026-v1');
-    expect(TWSE_STATIC_HOLIDAYS).toContain('2026-02-23');
+    expect(CALENDAR_VERSION).toBe('twse-official-2024-2027-v2');
+    expect(TWSE_STATIC_HOLIDAYS).toContain('2026-02-20');
+    expect(TWSE_STATIC_HOLIDAYS).not.toContain('2026-02-23'); // first trading day after Lunar New Year
   });
 
   it('rejects malformed and impossible calendar dates while accepting leap days', () => {
@@ -31,7 +32,7 @@ describe('TWSE online-validation trading calendar', () => {
 
   it('advances by trading days and skips weekends and static holidays', () => {
     expect(addTwseTradingDays('2026-05-11', 5)).toBe('2026-05-18');
-    expect(addTwseTradingDays('2026-02-16', 1)).toBe('2026-02-25');
+    expect(addTwseTradingDays('2026-02-16', 1)).toBe('2026-02-23');
     expect(() => addTwseTradingDays('2026-05-11', 0)).toThrow(InvalidHorizonError);
     expect(() => addTwseTradingDays('2026-05-11', -1)).toThrow(InvalidHorizonError);
     expect(() => addTwseTradingDays('2026-05-11', 1.5)).toThrow(InvalidHorizonError);

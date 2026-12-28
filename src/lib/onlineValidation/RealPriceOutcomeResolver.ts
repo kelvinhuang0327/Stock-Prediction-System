@@ -20,7 +20,10 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { createPrismaClient } from '../prismaClientFactory.cjs';
-import { addTwseTradingDays, CALENDAR_VERSION } from './TwseTradingCalendar';
+import {
+    addFrozenReplayTradingDays,
+    FROZEN_REPLAY_CALENDAR_VERSION as CALENDAR_VERSION,
+} from './FrozenReplayCalendarV1';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
 
@@ -248,8 +251,8 @@ export async function resolveOutcomePrice(
         );
     }
 
-    // Calculate outcome date using TWSE trading calendar
-    const outcomeDate = addTwseTradingDays(asOfDate, horizonDays);
+    // Same calendar as the frozen replay corpora, so a rerun gives the stored outcome dates
+    const outcomeDate = addFrozenReplayTradingDays(asOfDate, horizonDays);
 
     // Rule 4: outcomeDate > today → PENDING, no mock fallback
     if (outcomeDate > today) {

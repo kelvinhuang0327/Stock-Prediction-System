@@ -34,7 +34,7 @@ import {
 import {
   buildTaiwanTradingCalendar,
   validateTradingCalendarCoverage,
-  TAIWAN_STATIC_HOLIDAYS_2024_2026,
+  TAIWAN_STATIC_HOLIDAYS,
   type TaiwanCalendarConfig,
   type TradingCalendarCoverageSummary,
 } from '@/lib/backtest/TaiwanTradingCalendar';
@@ -468,7 +468,7 @@ export async function runWalkForwardObservability(
   const calendarConfig: TaiwanCalendarConfig = {
     startDate: config.startDate,
     endDate: config.endDate,
-    holidayOverrides: deps.calendarHolidayOverrides ?? [...TAIWAN_STATIC_HOLIDAYS_2024_2026],
+    holidayOverrides: deps.calendarHolidayOverrides ?? [...TAIWAN_STATIC_HOLIDAYS],
   };
   const calendar = buildTaiwanTradingCalendar(calendarConfig);
   const calendarSummary = validateTradingCalendarCoverage(calendar);

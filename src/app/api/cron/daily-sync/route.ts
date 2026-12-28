@@ -16,6 +16,8 @@ import { createDailySnapshot } from '@/lib/report/DailySnapshotEngine';
 import { generateDailyAlerts } from '@/lib/notify/DailyAlertEngine';
 import { deliverAlerts } from '@/lib/notify/NotificationDeliveryEngine';
 import { checkPriceAlerts } from '@/lib/services/PriceAlertService';
+import { toTaiwanDateIso } from '@/lib/market/twTradingCalendar';
+import { getTwseCalendarWarning } from '@/lib/market/twseHolidaySchedule';
 import { DataRetentionService } from '@/lib/data/DataRetentionService';
 import { syncAndStoreEvents } from '@/lib/events/EventIngestionService';
 import { createPortfolioImpactSnapshot } from '@/lib/portfolio/PortfolioImpactSnapshotEngine';
@@ -23,8 +25,24 @@ import { createPortfolioImpactSnapshot } from '@/lib/portfolio/PortfolioImpactSn
 export const maxDuration = 300; // Allow up to 5 minutes
 export const dynamic = 'force-dynamic';
 
-export function buildDailySyncJobs(): SyncJob[] {
+/** Leaves one warning in the log and in SyncLog while a needed year of TWSE closures is missing. */
+function calendarWarningJobs(now: Date): SyncJob[] {
+  const warning = getTwseCalendarWarning(toTaiwanDateIso(now));
+  if (!warning) return [];
+  return [{
+    endpoint: 'trading_calendar',
+    priority: 0,
+    description: '休市日收錄檢查',
+    execute: async () => {
+      console.warn(`[CRON] ${warning}`);
+      return { records: 0, metadata: { warning } };
+    },
+  }];
+}
+
+export function buildDailySyncJobs(now: Date = new Date()): SyncJob[] {
   return [
+    ...calendarWarningJobs(now),
     {
       endpoint: 'stock_master',
       priority: 1,

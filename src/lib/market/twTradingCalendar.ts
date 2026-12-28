@@ -1,12 +1,12 @@
 /**
  * Lightweight Taiwan (TWSE) trading calendar.
  *
- * Covers weekends + a partial list of known TWSE non-trading days.
- * This is NOT a complete exchange calendar — extend KNOWN_TW_HOLIDAYS
- * each year as TWSE announces the official schedule.
+ * Weekends plus the closures in twseHolidaySchedule.ts. Years that are not listed there only
+ * skip weekends; getTwseCalendarWarning() tells when that happens.
  *
  * All date logic uses Taiwan local time (UTC+8).
  */
+import { TWSE_CLOSURES } from './twseHolidaySchedule';
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -28,41 +28,7 @@ function isWeekend(twDateIso: string): boolean {
   return dow === 0 || dow === 6;
 }
 
-// ---------------------------------------------------------------------------
-// Known TWSE non-trading days (partial — extend annually)
-// Dates are Taiwan local time. Source: TWSE official holiday announcements.
-// ---------------------------------------------------------------------------
-const KNOWN_TW_HOLIDAYS: ReadonlySet<string> = new Set([
-  // ── 2025 ──────────────────────────────────────────────────────────────────
-  '2025-01-01', // New Year's Day
-  '2025-01-27', // Lunar New Year Eve
-  '2025-01-28', '2025-01-29', '2025-01-30', '2025-01-31', // Spring Festival
-  '2025-02-03', // Spring Festival bridge
-  '2025-02-28', // Peace Memorial Day
-  '2025-04-03', // Children's Day (bridge — adjacent to Qingming)
-  '2025-04-04', // Qingming Festival (Tomb Sweeping Day)
-  '2025-05-01', // Labor Day
-  '2025-05-30', // Dragon Boat Festival bridge
-  '2025-05-31', // Dragon Boat Festival
-  '2025-10-06', // National Day bridge
-  '2025-10-10', // National Day
-
-  // ── 2026 ──────────────────────────────────────────────────────────────────
-  '2026-01-01', // New Year's Day
-  // Spring Festival 2026: CNY falls on 2026-02-17 (Year of the Horse)
-  // TWSE typically closes CNY Eve + approx. 初一–初五; dates below are estimated
-  // and should be verified against the official TWSE 2026 schedule when published.
-  '2026-02-16', // Lunar New Year Eve (除夕)
-  '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', // Spring Festival
-  '2026-02-28', // Peace Memorial Day
-  '2026-04-03', // Children's Day (Friday, bridge to Qingming weekend)
-  '2026-04-05', // Qingming Festival (Tomb Sweeping Day)
-  '2026-05-01', // Labor Day ← current session date
-  '2026-06-19', // Dragon Boat Festival
-  '2026-09-27', // Mid-Autumn Festival
-  '2026-10-09', // National Day bridge
-  '2026-10-10', // National Day
-]);
+const TWSE_CLOSURE_SET: ReadonlySet<string> = new Set(TWSE_CLOSURES);
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -70,12 +36,12 @@ const KNOWN_TW_HOLIDAYS: ReadonlySet<string> = new Set([
 
 /**
  * Returns true if the given Date is a TWSE trading day
- * (weekday that is not a known public holiday).
+ * (weekday that is not a listed TWSE closure).
  */
 export function isTaiwanTradingDay(date: Date): boolean {
   const iso = toTaiwanDateIso(date);
   if (isWeekend(iso)) return false;
-  if (KNOWN_TW_HOLIDAYS.has(iso)) return false;
+  if (TWSE_CLOSURE_SET.has(iso)) return false;
   return true;
 }
 
