@@ -118,6 +118,13 @@ interface ChipRow {
     stock?: { name: string; industry: string; quotes?: { close: number; change: number; volume: number }[] };
 }
 
+/** Percent change against the previous close, rounded to 2 decimals; null when it cannot be computed. */
+function changePercentOf(close: number, change: number | null): number | null {
+    if (change === null) return null;
+    const previousClose = close - change;
+    return close > 0 && previousClose > 0 ? Math.round((change / previousClose) * 10000) / 100 : null;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const chipModel = (prisma as any).institutionalChip;
 
@@ -171,12 +178,11 @@ async function fetchFromDB(type: string, sectorFilter: string, limit: number): P
     }
 
     if (type === 'volume' || type === 'gainers' || type === 'losers') {
-        const orderField = type === 'volume' ? 'volume' : 'change';
-        const orderDir = type === 'losers' ? 'asc' : 'desc';
-
+        // Rank one whole trading day; a cut-off list of recent rows would drop part of the market.
+        const latestDate = await getLastUpdated(type);
         const quotes = await prisma.stockQuote.findMany({
+            where: latestDate ? { date: latestDate } : {},
             orderBy: [{ date: 'desc' }],
-            take: 500,
             include: { stock: true },
         });
 
@@ -188,10 +194,12 @@ async function fetchFromDB(type: string, sectorFilter: string, limit: number): P
         }
 
         const sorted = Array.from(latestByStock.values())
+            .map(q => ({ ...q, changePercent: changePercentOf(q.close, q.change) }))
             .sort((a, b) => {
-                const va = (a[orderField as 'volume' | 'change'] ?? 0) as number;
-                const vb = (b[orderField as 'volume' | 'change'] ?? 0) as number;
-                return orderDir === 'desc' ? vb - va : va - vb;
+                if (type === 'volume') return (b.volume ?? 0) - (a.volume ?? 0);
+                // Stocks without a usable change go last in both directions.
+                if (a.changePercent === null || b.changePercent === null) return Number(a.changePercent === null) - Number(b.changePercent === null);
+                return type === 'losers' ? a.changePercent - b.changePercent : b.changePercent - a.changePercent;
             })
             .slice(0, limit);
 
@@ -201,6 +209,7 @@ async function fetchFromDB(type: string, sectorFilter: string, limit: number): P
             industry: q.stock?.industry || '',
             price: q.close,
             change: q.change,
+            changePercent: q.changePercent,
             volume: q.volume,
             foreignBuy: null,
             trustBuy: null,

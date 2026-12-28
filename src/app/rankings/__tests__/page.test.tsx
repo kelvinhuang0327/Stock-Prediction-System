@@ -79,8 +79,8 @@ describe('RankingsPage', () => {
     expect(screen.getByPlaceholderText('搜尋股票代號或名稱...')).toBeInTheDocument();
 
     for (const [label, header] of [
-      ['漲幅排行', '漲跌'],
-      ['跌幅排行', '漲跌'],
+      ['漲幅排行', '漲跌幅'],
+      ['跌幅排行', '漲跌幅'],
       ['外資買超', '外資'],
       ['投信買超', '投信'],
       ['自營商買超', '自營商'],
