@@ -440,7 +440,7 @@ export function AssetDoublingPlan() {
                                                 onClick={handleAddToWatchlist}
                                                 className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${isAdded
                                                     ? 'bg-green-100 text-green-700 border-green-200'
-                                                    : 'bg-white hover:bg-accent border-gray-200 text-gray-700 shadow-sm'
+                                                    : 'bg-white hover:bg-accent hover:text-accent-foreground border-gray-200 text-gray-700 shadow-sm'
                                                     }`}
                                             >
                                                 {isAdded ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
@@ -591,19 +591,19 @@ export function AssetDoublingPlan() {
                                 <div className="flex bg-muted p-1 rounded-lg gap-1 self-start">
                                     <button
                                         onClick={() => setFilterType('all')}
-                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'all' ? 'bg-white shadow-sm font-bold' : 'hover:bg-white/50'}`}
+                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'all' ? 'bg-background shadow-sm font-bold' : 'hover:bg-white/50'}`}
                                     >
                                         全部
                                     </button>
                                     <button
                                         onClick={() => setFilterType('gems')}
-                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'gems' ? 'bg-white shadow-sm font-bold' : 'hover:bg-white/50'}`}
+                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'gems' ? 'bg-background shadow-sm font-bold' : 'hover:bg-white/50'}`}
                                     >
                                         💎 潛力珍珠
                                     </button>
                                     <button
                                         onClick={() => setFilterType('momentum')}
-                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'momentum' ? 'bg-white shadow-sm font-bold' : 'hover:bg-white/50'}`}
+                                        className={`px-3 py-1 text-xs rounded-md transition-all ${filterType === 'momentum' ? 'bg-background shadow-sm font-bold' : 'hover:bg-white/50'}`}
                                     >
                                         🚀 強勢發動
                                     </button>
